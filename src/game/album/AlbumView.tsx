@@ -275,7 +275,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               <p className="mt-2 text-sm font-bold text-white">{milestone.title}</p>
               <p className="mt-1 min-h-8 text-[10px] leading-relaxed text-slate-400">{milestone.description}</p>
               <p className="mt-2 text-[10px] font-bold text-amber-200">+{milestone.coins} contos{milestone.card ? " + figurinha" : ""}</p>
-              <button type="button" disabled={!unlocked || claimed} onClick={() => claimMilestone(milestone)} className="mt-3 w-full rounded-lg border border-amber-200/25 px-2 py-2 font-arcade text-[8px] transition hover:bg-amber-200/10 disabled:cursor-not-allowed disabled:opacity-35">{claimed ? "RESGATADA" : unlocked ? "RESGATAR" : `FALTAM ${Math.max(0, milestone.percent - progressPercent)}%`}</button>
+              <button type="button" disabled={!unlocked || claimed} onClick={() => claimMilestone(milestone)} className="mt-3 w-full rounded-lg border border-amber-200/25 px-2 py-2 text-[8px] font-bold tracking-wide transition hover:bg-amber-200/10 disabled:cursor-not-allowed disabled:opacity-35">{claimed ? "RESGATADA" : unlocked ? "RESGATAR" : `FALTAM ${Math.max(0, milestone.percent - progressPercent)}%`}</button>
             </div>;
           })}
         </div>
@@ -293,7 +293,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               sound.playAttrSelect();
               setStatusFilter("all");
             }}
-            className={`py-1.5 px-2 rounded-xl font-arcade text-[9px] sm:text-xs transition-all cursor-pointer text-center ${
+            className={`rounded-lg px-2 py-2.5 text-[10px] font-bold uppercase tracking-wide transition-all cursor-pointer text-center ${
               statusFilter === "all"
                 ? "bg-amber-300 text-slate-950 font-bold shadow-sm"
                 : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
@@ -307,7 +307,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               sound.playAttrSelect();
               setStatusFilter("collected");
             }}
-            className={`py-1.5 px-2 rounded-xl font-arcade text-[9px] sm:text-xs transition-all cursor-pointer text-center ${
+            className={`rounded-lg px-2 py-2.5 text-[10px] font-bold uppercase tracking-wide transition-all cursor-pointer text-center ${
               statusFilter === "collected"
                 ? "bg-emerald-400 text-slate-950 font-bold shadow-sm"
                 : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
@@ -321,7 +321,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               sound.playAttrSelect();
               setStatusFilter("missing");
             }}
-            className={`py-1.5 px-2 rounded-xl font-arcade text-[9px] sm:text-xs transition-all cursor-pointer text-center ${
+            className={`rounded-lg px-2 py-2.5 text-[10px] font-bold uppercase tracking-wide transition-all cursor-pointer text-center ${
               statusFilter === "missing"
                 ? "bg-rose-500 text-white font-bold shadow-sm"
                 : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
@@ -367,7 +367,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
         </div>
 
         {/* Linha 3: Dropdowns Retrô de Coleção e Ordenação */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-arcade-yellow/20">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-white/10">
           {/* Dropdown de Coleções / Decks */}
           <div className="flex items-center gap-1.5 bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2">
             <span className="text-xs">🏆</span>
@@ -431,8 +431,8 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
           const slotNumber = card?.slotNumber ?? (safePage * PAGE_SIZE + slotIndex + 1);
           if (!card) {
             return (
-              <div key={`empty-${slotNumber}`} className="relative flex aspect-[3/4] min-h-0 flex-col items-center justify-center rounded-md border border-dashed border-amber-900/40 bg-black/10 text-amber-950/60">
-                <span className="font-arcade text-[9px]">#{slotNumber}</span>
+              <div key={`empty-${slotNumber}`} className="relative flex aspect-[3/4] min-h-0 flex-col items-center justify-center rounded-md border border-dashed border-amber-900/25 bg-amber-950/[0.025] text-amber-950/45">
+                <span className="text-[9px] font-bold tracking-wide">#{slotNumber}</span>
                 <span className="mt-1 text-lg opacity-40">⚽</span>
                 <span className="mt-1 text-[7px] font-bold uppercase tracking-widest">Espaço livre</span>
               </div>
@@ -446,7 +446,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               <div className="relative z-10 flex items-center justify-between gap-1 text-[8px] font-black text-stone-700"><span>#{card.slotNumber}</span><span>{isOwned ? card.position : "???"}</span></div>
               {isOwned && card.imageUrl ? <img src={card.imageUrl} alt={card.name} loading="lazy" className="absolute inset-1 h-[calc(100%-2rem)] w-[calc(100%-.5rem)] rounded object-cover object-top opacity-90" /> : null}
               <div className={`relative z-10 m-auto flex flex-col items-center justify-center ${isOwned ? "text-white" : "text-stone-500"}`}>
-                {!isOwned ? <><span className="text-xl sm:text-2xl">👤</span><span className="mt-1 font-arcade text-[7px]">FALTANDO</span></> : !card.imageUrl ? <span className="text-2xl">👤</span> : null}
+                {!isOwned ? <><span className="text-xl sm:text-2xl">👤</span><span className="mt-1 text-[7px] font-bold tracking-wider">FALTANDO</span></> : !card.imageUrl ? <span className="text-2xl">👤</span> : null}
               </div>
               <div className={`relative z-10 mt-auto rounded-sm px-0.5 py-1 ${isOwned ? "bg-black/75 text-white" : "bg-stone-950/60 text-stone-500"}`}>
                 <span className="block truncate text-[7px] font-black uppercase sm:text-[9px]">{isOwned ? card.name : "Figurinha faltante"}</span>
@@ -472,9 +472,9 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               ))}
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-arcade-yellow/20 bg-arcade-dark/70 p-3">
-              <button type="button" disabled={safePage === 0} onClick={() => { sound.playCardFlip(); setCurrentPage((p) => Math.max(0, p - 1)); }} className="flex items-center gap-2 rounded-lg border border-amber-300/30 bg-black/25 px-3 py-2 font-arcade text-[9px] text-amber-100 transition hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-30"><span>←</span><span className="hidden sm:inline">PÁGINA ANTERIOR</span><span className="sm:hidden">ANTERIOR</span></button>
-              <div className="text-center"><p className="font-arcade text-[9px] text-arcade-cream">{pageCount === 1 ? "ÚNICA ABERTURA" : `ABERTURA ${safePage + 1} DE ${pageCount}`}</p><p className="mt-1 text-[9px] text-arcade-cream/50">{processedCards.length} figurinhas nesta visualização</p></div>
-              <button type="button" disabled={safePage >= pageCount - 1} onClick={() => { sound.playCardFlip(); setCurrentPage((p) => Math.min(pageCount - 1, p + 1)); }} className="flex items-center gap-2 rounded-lg border border-amber-300/30 bg-black/25 px-3 py-2 font-arcade text-[9px] text-amber-100 transition hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-30"><span className="hidden sm:inline">PRÓXIMA PÁGINA</span><span className="sm:hidden">PRÓXIMA</span><span>→</span></button>
+              <button type="button" disabled={safePage === 0} onClick={() => { sound.playCardFlip(); setCurrentPage((p) => Math.max(0, p - 1)); }} className="flex items-center gap-2 rounded-lg border border-amber-300/30 bg-black/25 px-3 py-2 text-[9px] font-bold tracking-wide text-amber-100 transition hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-30"><span>←</span><span className="hidden sm:inline">PÁGINA ANTERIOR</span><span className="sm:hidden">ANTERIOR</span></button>
+              <div className="text-center"><p className="text-[9px] font-bold tracking-wide text-arcade-cream">{pageCount === 1 ? "ÚNICA ABERTURA" : `ABERTURA ${safePage + 1} DE ${pageCount}`}</p><p className="mt-1 text-[9px] text-arcade-cream/50">{processedCards.length} figurinhas nesta visualização</p></div>
+              <button type="button" disabled={safePage >= pageCount - 1} onClick={() => { sound.playCardFlip(); setCurrentPage((p) => Math.min(pageCount - 1, p + 1)); }} className="flex items-center gap-2 rounded-lg border border-amber-300/30 bg-black/25 px-3 py-2 text-[9px] font-bold tracking-wide text-amber-100 transition hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-30"><span className="hidden sm:inline">PRÓXIMA PÁGINA</span><span className="sm:hidden">PRÓXIMA</span><span>→</span></button>
             </div>
           </section>
         );
@@ -509,7 +509,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
 
             {selectedCard.isExclusive && (
               <div className="mb-1.5">
-                <span className="font-arcade text-[8px] bg-amber-500/20 text-amber-300 border border-amber-500/60 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <span className="text-[8px] font-bold tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/60 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                   <span>⭐</span>
                   <span>COLEÇÃO EXCLUSIVA DE APOIADOR</span>
                 </span>
@@ -585,7 +585,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
             </div>
 
             {/* Resumo de Cópias */}
-            <div className="font-arcade text-[9px] text-arcade-cream/80 mb-3 bg-black/40 py-1.5 px-3 rounded-xl border border-arcade-yellow/20">
+            <div className="text-[9px] font-bold tracking-wide text-arcade-cream/80 mb-3 bg-black/40 py-1.5 px-3 rounded-xl border border-arcade-yellow/20">
               CÓPIAS EM POSSE:{" "}
               <b className="text-arcade-yellow">{inventory[selectedCard.id] ?? 0}</b>{" "}
               {(inventory[selectedCard.id] ?? 0) >= 1
