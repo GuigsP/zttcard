@@ -40,6 +40,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
   const [rewardNotice, setRewardNotice] = useState<string | null>(null);
 
   const [availablePacks, setAvailablePacks] = useState<DBPack[]>(() => getCachedPacks());
+  const activePack = availablePacks.find((pack) => pack.slug === activeAlbumSlug);
 
   useEffect(() => {
     listAllCards().then(() => {
@@ -214,9 +215,9 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-arcade-blue text-arcade-cream flex flex-col p-3 sm:p-5 md:p-8 pb-32 md:pb-12">
+    <div className="relative min-h-screen min-h-[100dvh] overflow-hidden bg-[#07101f] text-slate-100 flex flex-col px-4 py-5 pb-32 sm:px-7 md:px-10 md:pb-12"><div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,rgba(29,78,216,.18),transparent_70%)]" /><div className="pointer-events-none fixed inset-0 opacity-[0.025] [background-image:linear-gradient(rgba(255,255,255,.25)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.25)_1px,transparent_1px)] [background-size:32px_32px]" />
       {/* ── 1. CABEÇALHO DO ÁLBUM & BOTÕES RÁPIDOS ── */}
-      <div className="max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
+      <header className="relative z-10 max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-white/10 pb-5 mb-7">
         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
           <button
             type="button"
@@ -225,60 +226,43 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
               setActiveAlbumSlug(null);
               setPackFilter("ALL");
             }}
-            className="font-arcade text-[10px] px-3 py-2 bg-arcade-dark text-arcade-yellow border-2 border-arcade-yellow hover:bg-arcade-red hover:text-white transition-colors cursor-pointer active:scale-95 shadow"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:border-amber-300/40 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
-            ← ESTANTE
+            ← Voltar à estante
           </button>
-          <div className="text-right sm:text-left">
-            <h1 className="font-arcade text-lg sm:text-2xl text-arcade-yellow drop-shadow-[2px_2px_0_var(--arcade-dark)] leading-tight">
-              COLEÇÃO DE FIGURINHAS
-            </h1>
-            <p className="font-body text-[10px] sm:text-xs text-arcade-cream/80">
-              Todas as cartas, lendas retrô e coleções temáticas
-            </p>
-          </div>
+          <div className="min-w-0 text-right sm:text-left"><p className="text-[10px] font-bold uppercase tracking-[.24em] text-emerald-300">Álbum aberto · Zero To Top</p><h1 className="mt-1 font-display text-3xl font-black uppercase leading-none tracking-wide text-white sm:text-4xl">{activePack?.name ?? "Coleção de figurinhas"}</h1><p className="mt-1 text-xs text-slate-400 sm:text-sm">Suas páginas, suas conquistas e suas próximas descobertas.</p></div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            sound.playAttrSelect();
-            onOpenShop();
-          }}
-          className="w-full sm:w-auto font-arcade text-[10px] px-4 py-2.5 bg-arcade-green text-arcade-cream border-2 border-arcade-yellow shadow-arcade hover:bg-arcade-yellow hover:text-arcade-dark transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-        >
-          <span>📰</span>
-          <span>COMPRAR PACOTES NA BANCA</span>
-        </button>
-      </div>
+        <button type="button" onClick={() => { sound.playAttrSelect(); onOpenShop(); }} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-xs font-black uppercase tracking-wide text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,.16)] transition hover:-translate-y-0.5 hover:bg-amber-200 sm:w-auto"><span>＋</span><span>Buscar figurinhas</span></button>
+      </header>
 
       {/* ── 2. CARD DE PROGRESSO DA COLEÇÃO (ESTILO CLASH ROYALE) ── */}
-      <div className="max-w-6xl w-full mx-auto bg-gradient-to-b from-arcade-dark to-slate-950 border-3 border-arcade-yellow rounded-2xl p-3.5 sm:p-4 shadow-xl mb-4 relative overflow-hidden">
+      <section className="relative mx-auto mb-5 w-full max-w-6xl overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#101f33] to-[#091322] p-4 shadow-[0_18px_45px_rgba(0,0,0,.2)] sm:p-5">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
           <div className="flex items-center gap-2">
             <span className="text-lg">📖</span>
-            <span className="font-arcade text-xs sm:text-sm text-arcade-yellow font-bold tracking-wide">
+            <span className="text-xs font-bold uppercase tracking-[.14em] text-slate-300 sm:text-sm">
               NA COLEÇÃO: {collectedCount} / {totalCards}
             </span>
           </div>
-          <span className="font-arcade text-xs text-amber-300 font-bold bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 rounded-full">
+          <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-3 py-1 text-xs font-bold text-amber-200">
             {progressPercent}% COMPLETO
           </span>
         </div>
 
         {/* Barra de Progresso com Glow */}
-        <div className="w-full h-3 sm:h-3.5 bg-black/70 rounded-full overflow-hidden border border-arcade-yellow/40 p-0.5">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/40 p-0.5">
           <div
-            className="h-full bg-gradient-to-r from-arcade-yellow via-amber-400 to-amber-500 rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(255,200,0,0.8)]"
+            className="h-full rounded-full bg-gradient-to-r from-amber-300 to-yellow-500 transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-      </div>
+      </section>
 
       {/* ── METAS E RECOMPENSAS EXCLUSIVAS DESTA COLEÇÃO ── */}
-      <section className="mx-auto mb-5 w-full max-w-6xl rounded-2xl border border-amber-300/25 bg-gradient-to-br from-[#151d30] to-[#090f1c] p-4 shadow-lg">
+      <section className="mx-auto mb-5 w-full max-w-6xl rounded-2xl border border-white/10 bg-[#0b1728]/90 p-4 shadow-[0_16px_40px_rgba(0,0,0,.16)] sm:p-5">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div><p className="font-arcade text-[9px] uppercase tracking-[.2em] text-amber-300">Jornada da coleção</p><h2 className="mt-1 font-display text-xl font-black uppercase text-white">Metas e recompensas</h2></div>
+          <div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-emerald-300">Jornada da coleção</p><h2 className="mt-1 font-display text-xl font-black uppercase text-white">Metas e recompensas</h2></div>
           <span className="text-[10px] text-slate-400">Cada álbum tem seu próprio progresso</span>
         </div>
         {rewardNotice && <div role="status" className="mb-3 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-200">{rewardNotice}</div>}
@@ -299,7 +283,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
       </section>
 
       {/* ── 3. BARRA DE FILTROS & ORDENAÇÃO POR TOQUE (TOUCH-FRIENDLY) ── */}
-      <div className="max-w-6xl w-full mx-auto flex flex-col gap-2.5 mb-5 bg-arcade-dark/85 backdrop-blur-md p-3 rounded-2xl border-2 border-arcade-yellow/40 shadow">
+      <div className="mx-auto mb-5 flex w-full max-w-6xl flex-col gap-3 rounded-2xl border border-white/10 bg-[#0b1728]/90 p-3.5 shadow-[0_14px_36px_rgba(0,0,0,.16)] backdrop-blur-md sm:p-4">
         
         {/* Linha 1: Status (Todas / Obtidas / Faltando) */}
         <div className="grid grid-cols-3 gap-1.5 w-full">
@@ -311,8 +295,8 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
             }}
             className={`py-1.5 px-2 rounded-xl font-arcade text-[9px] sm:text-xs transition-all cursor-pointer text-center ${
               statusFilter === "all"
-                ? "bg-arcade-yellow text-arcade-dark font-bold shadow scale-[1.02]"
-                : "bg-arcade-blue/50 text-arcade-cream/70 hover:bg-arcade-blue hover:text-arcade-cream"
+                ? "bg-amber-300 text-slate-950 font-bold shadow-sm"
+                : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
             TODAS ({totalCards})
@@ -325,8 +309,8 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
             }}
             className={`py-1.5 px-2 rounded-xl font-arcade text-[9px] sm:text-xs transition-all cursor-pointer text-center ${
               statusFilter === "collected"
-                ? "bg-emerald-500 text-arcade-dark font-bold shadow scale-[1.02]"
-                : "bg-arcade-blue/50 text-arcade-cream/70 hover:bg-arcade-blue hover:text-arcade-cream"
+                ? "bg-emerald-400 text-slate-950 font-bold shadow-sm"
+                : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
             OBTIDAS ({collectedCount})
@@ -339,8 +323,8 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
             }}
             className={`py-1.5 px-2 rounded-xl font-arcade text-[9px] sm:text-xs transition-all cursor-pointer text-center ${
               statusFilter === "missing"
-                ? "bg-rose-600 text-white font-bold shadow scale-[1.02]"
-                : "bg-arcade-blue/50 text-arcade-cream/70 hover:bg-arcade-blue hover:text-arcade-cream"
+                ? "bg-rose-500 text-white font-bold shadow-sm"
+                : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
             FALTANDO ({totalCards - collectedCount})
@@ -370,10 +354,10 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
                   sound.playAttrSelect();
                   setPosFilter(pos);
                 }}
-                className={`py-1 px-2.5 rounded-lg font-arcade text-[8px] sm:text-[9.5px] whitespace-nowrap transition-all cursor-pointer shrink-0 border ${
+                className={`py-1 px-2.5 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 border ${
                   isActive
-                    ? "bg-gradient-to-r from-arcade-yellow to-amber-500 text-arcade-dark border-arcade-cream font-bold shadow"
-                    : "bg-arcade-dark/90 text-arcade-cream/70 border-arcade-yellow/30 hover:border-arcade-yellow hover:text-arcade-cream"
+                    ? "bg-amber-300/10 text-amber-200 border-amber-300/50 font-bold shadow-sm"
+                    : "bg-white/[0.03] text-slate-400 border-white/10 hover:border-white/25 hover:text-white"
                 }`}
               >
                 {label}
@@ -385,7 +369,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
         {/* Linha 3: Dropdowns Retrô de Coleção e Ordenação */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-arcade-yellow/20">
           {/* Dropdown de Coleções / Decks */}
-          <div className="flex items-center gap-1.5 bg-arcade-blue/50 border border-arcade-yellow/40 rounded-xl px-2.5 py-1">
+          <div className="flex items-center gap-1.5 bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2">
             <span className="text-xs">🏆</span>
             <select
               value={packFilter}
@@ -393,7 +377,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
                 sound.playAttrSelect();
                 setPackFilter(e.target.value);
               }}
-              className="bg-transparent font-arcade text-[9px] sm:text-xs text-arcade-yellow focus:outline-none w-full cursor-pointer"
+              className="bg-transparent text-xs text-slate-200 focus:outline-none w-full cursor-pointer"
             >
               <option value="ALL" className="bg-arcade-dark text-arcade-cream">
                 📦 Todas as Coleções
@@ -407,7 +391,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
           </div>
 
           {/* Dropdown de Ordenação */}
-          <div className="flex items-center gap-1.5 bg-arcade-blue/50 border border-arcade-yellow/40 rounded-xl px-2.5 py-1">
+          <div className="flex items-center gap-1.5 bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2">
             <span className="text-xs">⚡</span>
             <select
               value={sortOption}
@@ -415,7 +399,7 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
                 sound.playAttrSelect();
                 setSortOption(e.target.value as SortOption);
               }}
-              className="bg-transparent font-arcade text-[9px] sm:text-xs text-arcade-yellow focus:outline-none w-full cursor-pointer"
+              className="bg-transparent text-xs text-slate-200 focus:outline-none w-full cursor-pointer"
             >
               <option value="number" className="bg-arcade-dark text-arcade-cream">
                 🔢 Ordenar: Por Número (#)
@@ -473,19 +457,16 @@ export function AlbumView({ onBack, onOpenShop, onOpenTrades }: Props) {
         };
         return (
           <section className="mx-auto w-full max-w-6xl" aria-label="Páginas do álbum">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-              <div><p className="font-arcade text-[10px] text-arcade-yellow">EDIÇÃO ABERTA</p><p className="mt-1 text-[10px] text-arcade-cream/60">Cada espaço numerado guarda uma figurinha da coleção.</p></div>
-              <span className="rounded-full border border-amber-300/30 bg-black/20 px-3 py-1.5 font-arcade text-[9px] text-amber-200">PÁGINAS {safePage * 2 + 1}–{Math.min(safePage * 2 + 2, pageCount * 2)}</span>
-            </div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">Edição aberta</p><p className="mt-1 text-xs text-slate-400">Cada espaço numerado guarda uma figurinha da coleção.</p></div><span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">Páginas {safePage * 2 + 1}–{Math.min(safePage * 2 + 2, pageCount * 2)}</span></div>
             <div key={safePage} className="grid grid-cols-1 gap-3 animate-in fade-in slide-in-from-right-3 duration-300 md:grid-cols-2 md:gap-0">
               {[leftCards, rightCards].map((pageCards, pageSide) => (
-                <div key={pageSide} className={`relative overflow-hidden border-y-4 border-amber-950/70 bg-[#e8d6a8] p-3 shadow-xl sm:p-5 ${pageSide === 0 ? "rounded-t-xl md:rounded-l-xl md:rounded-tr-none border-l-4 md:border-r border-r-amber-950/20" : "rounded-b-xl md:rounded-r-xl md:rounded-bl-none border-r-4 md:border-l-0"}`}>
-                  <div className="pointer-events-none absolute inset-0 opacity-25" style={{ backgroundImage: "repeating-linear-gradient(0deg, transparent 0 27px, rgba(101,72,34,.14) 28px 29px)" }} />
-                  <div className="relative mb-3 flex items-center justify-between border-b border-amber-950/25 pb-2"><span className="font-display text-[10px] font-black uppercase tracking-[.2em] text-amber-950/70">{pageSide === 0 ? "Memórias do futebol" : "Lendas da edição"}</span><span className="font-arcade text-[8px] text-amber-950/60">{safePage * 2 + pageSide + 1}</span></div>
+                <div key={pageSide} className={`relative overflow-hidden border border-[#d8c59b] bg-[#f2e8d2] p-3 shadow-[0_16px_35px_rgba(0,0,0,.28)] sm:p-5 ${pageSide === 0 ? "rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none md:border-r-[#d0bd93]" : "rounded-b-2xl md:rounded-r-2xl md:rounded-bl-none"}`}>
+                  <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(112,83,45,.13) .65px, transparent .65px)", backgroundSize: "7px 7px" }} />
+                  <div className="relative mb-3 flex items-center justify-between border-b border-amber-950/20 pb-2"><span className="font-display text-sm font-black uppercase tracking-[.16em] text-amber-950/75">{pageSide === 0 ? "Memórias do futebol" : "Lendas da edição"}</span><span className="text-[9px] font-bold tracking-widest text-amber-950/50">{String(safePage * 2 + pageSide + 1).padStart(2, "0")}</span></div>
                   <div className="relative grid grid-cols-3 gap-2 sm:gap-3">
                     {Array.from({ length: 6 }, (_, i) => renderSlot(pageCards[i], pageSide * 6 + i))}
                   </div>
-                  <div className="relative mt-3 border-t border-amber-950/20 pt-2 text-center font-display text-[9px] italic text-amber-950/50">Zero To Top · Álbum de figurinhas</div>
+                  <div className="relative mt-3 border-t border-amber-950/15 pt-2 text-center font-display text-[10px] italic tracking-wide text-amber-950/45">ZERO TO TOP · ÁLBUM DE FIGURINHAS</div>
                   {pageSide === 0 ? <div className="pointer-events-none absolute right-0 top-0 h-full w-3 bg-gradient-to-l from-amber-950/10 to-transparent" /> : <div className="pointer-events-none absolute left-0 top-0 h-full w-3 bg-gradient-to-r from-amber-950/10 to-transparent" />}
                 </div>
               ))}
