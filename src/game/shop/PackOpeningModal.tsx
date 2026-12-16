@@ -66,20 +66,26 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   const [isShaking, setIsShaking] = useState(false);
   const [walkoutCard, setWalkoutCard] = useState<CatalogCard | null>(null);
   const [isRevealingAll, setIsRevealingAll] = useState(false);
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const walkoutQueueRef = useRef<CatalogCard[]>([]);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   const schedule = (callback: () => void, delay: number) => {
-    const timer = setTimeout(callback, delay);
-    timersRef.current.push(timer);
+    const timer = setTimeout(() => {
+      timersRef.current.delete(timer);
+      callback();
+    }, delay);
+    timersRef.current.add(timer);
   };
 
   const clearScheduled = () => {
     timersRef.current.forEach(clearTimeout);
-    timersRef.current = [];
+    timersRef.current.clear();
+    walkoutQueueRef.current = [];
   };
 
   useEffect(() => () => {
     timersRef.current.forEach(clearTimeout);
+    timersRef.current.clear();
   }, []);
 
   // Filtra as repetidas e calcula o retorno em Contos pelo RECYCLE_VALUES
@@ -90,11 +96,14 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   );
 
   const handleTearPack = () => {
+    if (stage !== "sealed") return;
     sound.playPackTear();
     setStage("tearing");
+    schedule(() => sound.playPackTear(), 520);
     schedule(() => {
       setStage("revealing");
-    }, 450);
+      sound.playCardReveal();
+    }, 1850);
   };
 
   const handleRevealCard = (idx: number, card: CatalogCard) => {
@@ -149,7 +158,11 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
           sound.playLegendaryReveal();
           setIsShaking(true);
           schedule(() => setIsShaking(false), 600);
-          setWalkoutCard(item.card);
+          if (walkoutCard) {
+            walkoutQueueRef.current.push(item.card);
+          } else {
+            setWalkoutCard(item.card);
+          }
         } else {
           sound.playCardReveal();
         }
@@ -182,32 +195,35 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 bg-[#020611]/95 backdrop-blur-xl z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div className={`pack-opening-scene fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto ${stage === "tearing" ? "pack-opening-scene--impact" : ""}`}>
+      <div className="pack-opening-vignette" aria-hidden="true" />
       {/* OVERLAY CINEMATOGRÁFICO: WALKOUT DE LENDA */}
       {walkoutCard && (
-        <div className="fixed inset-0 z-60 bg-[#030711]/[.98] flex flex-col items-center justify-center p-4 overflow-hidden animate-in fade-in duration-300">
+        <div className="legend-walkout fixed inset-0 z-[60] flex flex-col items-center justify-center p-4 overflow-hidden">
           {/* Raios Dourados Girando ao Fundo */}
-          <div className="absolute w-[600px] h-[600px] sm:w-[800px] sm:h-[800px] bg-[conic-gradient(from_0deg,transparent,rgba(250,204,21,.18),transparent,rgba(245,158,11,.2),transparent)] rounded-full blur-2xl animate-spin-slow pointer-events-none" />
+          <div className="walkout-light-rays absolute w-[600px] h-[600px] sm:w-[900px] sm:h-[900px] rounded-full pointer-events-none" />
+          <div className="walkout-stadium-lights absolute inset-x-0 top-0 pointer-events-none" />
+          <div className="walkout-particles absolute inset-0 pointer-events-none" aria-hidden="true" />
 
           {/* Faíscas e estrelas */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-40">
             <div className="text-6xl sm:text-8xl animate-pulse">✨</div>
           </div>
 
-          <div className="relative z-10 flex flex-col items-center text-center max-w-md w-full animate-in zoom-in-75 duration-400">
-            <div className="mb-4 rounded-full border border-amber-200/40 bg-amber-300/10 px-5 py-2 text-[10px] font-black uppercase tracking-[.35em] text-amber-200 shadow-[0_0_15px_rgba(250,204,21,0.6)] animate-bounce">
+          <div className="walkout-content relative z-10 flex flex-col items-center text-center max-w-md w-full">
+            <div className="walkout-kicker mb-4 rounded-full border border-amber-200/40 bg-amber-300/10 px-5 py-2 text-[10px] font-black uppercase tracking-[.35em] text-amber-200">
               ⚡ WALKOUT LENDÁRIO! ⚡
             </div>
 
-            <h2 className="mb-1 text-center font-display text-3xl font-black uppercase tracking-[.12em] text-amber-200 drop-shadow-[0_0_25px_rgba(250,204,21,.55)] sm:text-5xl">
+            <h2 className="walkout-player-name mb-1 text-center font-display text-4xl font-black uppercase tracking-[.12em] text-amber-100 sm:text-6xl">
               {walkoutCard.name.toUpperCase()}
             </h2>
-            <div className="font-arcade text-xs text-arcade-cream/90 mb-5">
+            <div className="walkout-meta font-arcade text-xs text-arcade-cream/90 mb-5">
               {POSITION_LABELS[walkoutCard.position]} · OVR {walkoutCard.ovr} · COLEÇÃO ANOS 90
             </div>
 
             {/* Carta Grande em Destaque */}
-            <div className="relative flex h-[390px] w-[270px] flex-col justify-between overflow-hidden rounded-[26px] border border-amber-100/70 bg-gradient-to-b from-[#fff3c4] via-[#e9c66e] to-[#8f6422] p-4 text-[#17130a] shadow-[0_0_25px_rgba(250,204,21,.55),0_30px_100px_rgba(0,0,0,.65)] sm:h-[450px] sm:w-[310px] flex flex-col justify-between p-3 relative transform hover:scale-105 transition-transform">
+            <div className="walkout-card relative flex h-[390px] w-[270px] flex-col justify-between overflow-hidden rounded-[26px] border border-amber-100/70 bg-gradient-to-b from-[#fff3c4] via-[#e9c66e] to-[#8f6422] p-4 text-[#17130a] sm:h-[450px] sm:w-[310px]">
               <div className="flex justify-between items-center border-b-2 border-arcade-dark pb-1">
                 <span className="font-arcade text-[10px] text-arcade-red font-bold">
                   #{walkoutCard.slotNumber}
@@ -248,7 +264,10 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
             {/* Botão para Continuar */}
             <button
               type="button"
-              onClick={() => setWalkoutCard(null)}
+              onClick={() => {
+                const nextWalkout = walkoutQueueRef.current.shift();
+                setWalkoutCard(nextWalkout ?? null);
+              }}
               className="mt-6 font-arcade text-xs sm:text-sm px-6 py-3 bg-yellow-400 text-arcade-dark border-3 border-arcade-cream shadow-[0_0_20px_rgba(250,204,21,0.7)] hover:bg-yellow-300 active:scale-95 transition-all cursor-pointer font-bold"
             >
               CONTINUAR ABERTURA ➔
@@ -293,12 +312,14 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
               className="relative group cursor-pointer animate-pulse hover:scale-105 transition-transform"
               onClick={handleTearPack}
             >
-              <div className="h-[300px] w-[218px] bg-gradient-to-br from-[#fff0a6] via-[#d69b27] to-[#70400d] border border-amber-100/70 rounded-[24px] sm:h-[340px] sm:w-[245px] shadow-2xl flex flex-col items-center justify-between p-4 transform -rotate-1 hover:rotate-0 transition-transform">
+              <div className="pack-halo" aria-hidden="true" />
+              <div className="pack-foil h-[300px] w-[218px] sm:h-[340px] sm:w-[245px] flex flex-col items-center justify-between p-4">
                 <div className="font-arcade text-xs text-arcade-dark border-2 border-arcade-dark px-2 py-0.5 bg-arcade-cream/80 rounded">
                   ZTT 90s
                 </div>
-                <div className="text-6xl drop-shadow-lg">⚽</div>
-                <div className="text-xl font-black uppercase tracking-tight">ZERO TO TOP</div>
+                <div className="pack-emblem text-6xl drop-shadow-lg">⚽</div>
+                <div className="pack-title text-2xl font-black uppercase tracking-tight">ZERO TO TOP</div>
+                <div className="pack-edition">PACOTE ESPECIAL · ANOS 90</div>
                 <div className="font-arcade text-[10px] text-arcade-dark/80">
                   {cards.length} FIGURINHAS
                 </div>
@@ -317,11 +338,15 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
 
         {/* STAGE: TEARING ANIMATION */}
         {stage === "tearing" && (
-          <div className="flex flex-col items-center gap-5 py-20 sm:py-24">
-            <div className="h-20 w-20 animate-spin rounded-full border-2 border-amber-200/20 border-t-amber-200 shadow-[0_0_40px_rgba(250,204,21,.2)]"></div>
-            <div className="font-arcade text-xs sm:text-sm text-arcade-yellow animate-bounce">
-              RASGANDO...
+          <div className="pack-tear-sequence flex flex-col items-center justify-center gap-7 py-16 sm:py-24">
+            <div className="stadium-beam stadium-beam--left" />
+            <div className="stadium-beam stadium-beam--right" />
+            <div className="pack-burst" aria-hidden="true"><span>⚽</span></div>
+            <div className="pack-tear-copy text-center">
+              <div className="font-display text-4xl sm:text-6xl font-black uppercase tracking-[.18em] text-amber-100">É AGORA!</div>
+              <div className="mt-3 font-arcade text-[10px] sm:text-xs tracking-[.24em] text-amber-300">PREPARE-SE PARA A REVELAÇÃO</div>
             </div>
+            <div className="pack-tear-progress"><span /></div>
           </div>
         )}
 
