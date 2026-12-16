@@ -199,7 +199,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   };
 
   return (
-    <div className={`pack-opening-scene fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto ${stage === "tearing" ? "pack-opening-scene--impact" : ""}`}>
+    <div className={`pack-opening-scene fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-2 sm:p-4 ${stage === "tearing" ? "pack-opening-scene--impact" : ""}`}>
       <div className="pack-opening-vignette" aria-hidden="true" />
       {/* OVERLAY CINEMATOGRÁFICO: WALKOUT DE LENDA */}
       {walkoutCard && (
@@ -283,7 +283,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
 
       {/* MODAL PRINCIPAL DE ABERTURA */}
       <div
-        className={`relative flex max-h-[96dvh] w-full max-w-5xl flex-col items-center overflow-hidden rounded-[28px] border border-white/10 bg-[#091426]/95 p-4 text-center shadow-[0_30px_100px_rgba(0,0,0,.65)] backdrop-blur-2xl sm:max-h-[92dvh] sm:p-7 flex flex-col items-center text-center relative overflow-hidden rounded-xl ${
+        className={`relative flex h-[min(94dvh,900px)] max-h-[94dvh] w-full max-w-5xl min-h-0 flex-col items-center overflow-hidden rounded-[28px] border border-white/10 bg-[#091426]/95 p-4 text-center shadow-[0_30px_100px_rgba(0,0,0,.65)] backdrop-blur-2xl sm:h-[min(92dvh,900px)] sm:max-h-[92dvh] sm:p-7 ${
           isShaking ? "animate-screen-shake" : ""
         }`}
       >
@@ -313,7 +313,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
 
         {/* STAGE: SEALED PACK */}
         {stage === "sealed" && (
-          <div className="flex flex-col items-center gap-5 my-4 sm:my-6 overflow-y-auto">
+          <div className="my-4 flex min-h-0 flex-1 flex-col items-center justify-center gap-5 sm:my-6">
             <div
               className="relative group cursor-pointer animate-pulse hover:scale-105 transition-transform"
               onClick={handleTearPack}
