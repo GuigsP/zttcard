@@ -146,12 +146,12 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 bg-[#020611]/95 backdrop-blur-xl z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       {/* OVERLAY CINEMATOGRÁFICO: WALKOUT DE LENDA */}
       {walkoutCard && (
-        <div className="fixed inset-0 z-60 bg-black/95 flex flex-col items-center justify-center p-4 overflow-hidden animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-60 bg-[#030711]/[.98] flex flex-col items-center justify-center p-4 overflow-hidden animate-in fade-in duration-300">
           {/* Raios Dourados Girando ao Fundo */}
-          <div className="absolute w-[600px] h-[600px] sm:w-[800px] sm:h-[800px] bg-gradient-to-r from-yellow-500/15 via-amber-400/25 to-yellow-600/15 rounded-full blur-2xl animate-spin-slow pointer-events-none" />
+          <div className="absolute w-[600px] h-[600px] sm:w-[800px] sm:h-[800px] bg-[conic-gradient(from_0deg,transparent,rgba(250,204,21,.18),transparent,rgba(245,158,11,.2),transparent)] rounded-full blur-2xl animate-spin-slow pointer-events-none" />
 
           {/* Faíscas e estrelas */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-40">
@@ -159,11 +159,11 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
           </div>
 
           <div className="relative z-10 flex flex-col items-center text-center max-w-md w-full animate-in zoom-in-75 duration-400">
-            <div className="font-arcade text-xs sm:text-sm text-yellow-300 bg-yellow-950/80 px-4 py-1 border-2 border-yellow-400 rounded-full mb-3 shadow-[0_0_15px_rgba(250,204,21,0.6)] animate-bounce">
+            <div className="mb-4 rounded-full border border-amber-200/40 bg-amber-300/10 px-5 py-2 text-[10px] font-black uppercase tracking-[.35em] text-amber-200 shadow-[0_0_15px_rgba(250,204,21,0.6)] animate-bounce">
               ⚡ WALKOUT LENDÁRIO! ⚡
             </div>
 
-            <h2 className="font-arcade text-xl sm:text-2xl text-yellow-400 drop-shadow-[0_2px_10px_rgba(250,204,21,0.8)] mb-1">
+            <h2 className="mb-1 text-center font-display text-3xl font-black uppercase tracking-[.12em] text-amber-200 drop-shadow-[0_0_25px_rgba(250,204,21,.55)] sm:text-5xl">
               {walkoutCard.name.toUpperCase()}
             </h2>
             <div className="font-arcade text-xs text-arcade-cream/90 mb-5">
@@ -171,7 +171,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
             </div>
 
             {/* Carta Grande em Destaque */}
-            <div className="w-52 sm:w-60 h-72 sm:h-80 bg-arcade-cream text-arcade-dark border-4 border-yellow-400 shadow-[0_0_35px_rgba(250,204,21,0.8)] rounded-md flex flex-col justify-between p-3 relative transform hover:scale-105 transition-transform">
+            <div className="relative flex h-[390px] w-[270px] flex-col justify-between overflow-hidden rounded-[26px] border border-amber-100/70 bg-gradient-to-b from-[#fff3c4] via-[#e9c66e] to-[#8f6422] p-4 text-[#17130a] shadow-[0_0_25px_rgba(250,204,21,.55),0_30px_100px_rgba(0,0,0,.65)] sm:h-[450px] sm:w-[310px] flex flex-col justify-between p-3 relative transform hover:scale-105 transition-transform">
               <div className="flex justify-between items-center border-b-2 border-arcade-dark pb-1">
                 <span className="font-arcade text-[10px] text-arcade-red font-bold">
                   #{walkoutCard.slotNumber}
@@ -223,7 +223,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
 
       {/* MODAL PRINCIPAL DE ABERTURA */}
       <div
-        className={`bg-arcade-dark border-4 border-arcade-yellow max-w-3xl w-full max-h-[94vh] sm:max-h-[90vh] p-3 sm:p-6 shadow-arcade flex flex-col items-center text-center relative overflow-hidden rounded-xl ${
+        className={`relative flex max-h-[96dvh] w-full max-w-5xl flex-col items-center overflow-hidden rounded-[28px] border border-white/10 bg-[#091426]/95 p-4 text-center shadow-[0_30px_100px_rgba(0,0,0,.65)] backdrop-blur-2xl sm:max-h-[92dvh] sm:p-7 flex flex-col items-center text-center relative overflow-hidden rounded-xl ${
           isShaking ? "animate-screen-shake" : ""
         }`}
       >
@@ -231,7 +231,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
         <button
           type="button"
           onClick={handleFinish}
-          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-arcade-dark/90 hover:bg-arcade-red border-2 border-arcade-yellow text-arcade-cream flex items-center justify-center font-arcade text-xs sm:text-sm active:scale-95 transition-all z-20 cursor-pointer shadow"
+          className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-9 h-9 rounded-full bg-white/[.06] hover:bg-rose-500/15 border border-white/10 text-slate-200 flex items-center justify-center font-arcade text-xs sm:text-sm active:scale-95 transition-all z-20 cursor-pointer shadow"
           title="Fechar e ir para o Álbum"
           aria-label="Fechar"
         >
@@ -239,12 +239,12 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
         </button>
 
         {/* Glow effect */}
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-arcade-yellow/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-sky-400/[.09] rounded-full blur-[100px] pointer-events-none" />
 
-        <div className="font-arcade text-base sm:text-lg text-arcade-yellow mb-1 tracking-wider pr-8">
+        <div className="text-[10px] font-black uppercase tracking-[.3em] text-amber-200 sm:text-xs pr-8">
           {packName}
         </div>
-        <div className="font-body text-xs text-arcade-cream/80 mb-3 sm:mb-4">
+        <div className="mb-4 mt-1 text-xs text-slate-400 sm:mb-6">
           {stage === "sealed" && "Rasgue o pacotinho para revelar as figurinhas!"}
           {stage === "revealing" && "Observe a aura do verso e clique em cada figurinha!"}
           {stage === "done" && "Figurinhas reveladas com sucesso!"}
@@ -257,12 +257,12 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
               className="relative group cursor-pointer animate-pulse hover:scale-105 transition-transform"
               onClick={handleTearPack}
             >
-              <div className="w-44 sm:w-48 h-60 sm:h-64 bg-gradient-to-br from-amber-500 via-yellow-400 to-amber-600 border-4 border-arcade-cream rounded-lg shadow-2xl flex flex-col items-center justify-between p-4 transform -rotate-1 hover:rotate-0 transition-transform">
+              <div className="h-[300px] w-[218px] bg-gradient-to-br from-[#fff0a6] via-[#d69b27] to-[#70400d] border border-amber-100/70 rounded-[24px] sm:h-[340px] sm:w-[245px] shadow-2xl flex flex-col items-center justify-between p-4 transform -rotate-1 hover:rotate-0 transition-transform">
                 <div className="font-arcade text-xs text-arcade-dark border-2 border-arcade-dark px-2 py-0.5 bg-arcade-cream/80 rounded">
                   ZTT 90s
                 </div>
-                <div className="text-4xl animate-bounce">⚡⚽⚡</div>
-                <div className="font-arcade text-sm text-arcade-dark">PAC-FIGURINHAS</div>
+                <div className="text-6xl drop-shadow-lg">⚽</div>
+                <div className="text-xl font-black uppercase tracking-tight">ZERO TO TOP</div>
                 <div className="font-arcade text-[10px] text-arcade-dark/80">
                   {cards.length} FIGURINHAS
                 </div>
@@ -272,7 +272,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
             <button
               type="button"
               onClick={handleTearPack}
-              className="font-arcade text-xs sm:text-sm px-5 sm:px-6 py-2.5 sm:py-3 bg-arcade-red text-arcade-cream border-3 sm:border-4 border-arcade-yellow shadow-arcade hover:bg-arcade-yellow hover:text-arcade-dark active:scale-95 transition-all cursor-pointer font-bold"
+              className="rounded-xl bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 px-8 py-3.5 text-xs font-black uppercase tracking-[.16em] text-slate-950 shadow-[0_12px_35px_rgba(250,204,21,.2)] hover:bg-arcade-yellow hover:text-arcade-dark active:scale-95 transition-all cursor-pointer font-bold"
             >
               ✂️ RASGAR PACOTINHO!
             </button>
@@ -281,8 +281,8 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
 
         {/* STAGE: TEARING ANIMATION */}
         {stage === "tearing" && (
-          <div className="py-16 sm:py-20 flex flex-col items-center gap-4">
-            <div className="text-5xl sm:text-6xl animate-spin">✨</div>
+          <div className="flex flex-col items-center gap-5 py-20 sm:py-24">
+            <div className="h-20 w-20 animate-spin rounded-full border-2 border-amber-200/20 border-t-amber-200 shadow-[0_0_40px_rgba(250,204,21,.2)]"></div>
             <div className="font-arcade text-xs sm:text-sm text-arcade-yellow animate-bounce">
               RASGANDO...
             </div>
@@ -294,7 +294,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
           <div className="w-full flex-1 flex flex-col items-center min-h-0 overflow-hidden">
             {/* Área Rolável das Cartas (2 colunas no mobile, 3 ou 5 no desktop) */}
             <div className="w-full flex-1 overflow-y-auto px-1 py-1">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4 w-full justify-items-center">
+              <div className="grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 w-full justify-items-center">
                 {cards.map((item, idx) => {
                   const isFlipped = revealedIndices.has(idx);
                   const rConf = RARITY_CONFIG[item.card.rarity];
@@ -304,14 +304,14 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
                     <div
                       key={item.card.id + idx}
                       onClick={() => handleRevealCard(idx, item.card)}
-                      className={`w-full max-w-[145px] sm:max-w-none sm:w-44 h-56 sm:h-60 rounded-sm cursor-pointer transition-all duration-300 transform perspective-1000 ${
+                      className={`w-full max-w-[170px] overflow-hidden rounded-2xl cursor-pointer transition-all duration-300 transform perspective-1000 ${
                         isFlipped ? "rotate-0 scale-100" : "hover:-translate-y-1.5"
                       }`}
                     >
                       {!isFlipped ? (
                         /* Card Back COM SPOILER DE LUZ / AURA DE RARIDADE */
                         <div
-                          className={`w-full h-full bg-arcade-blue border-3 sm:border-4 ${aura.borderColor} ${aura.glowClass} rounded-sm p-2 sm:p-3 flex flex-col items-center justify-between shadow-arcade relative overflow-hidden`}
+                          className={`w-full h-full bg-gradient-to-br from-[#172c46] via-[#0b192c] to-[#050c18] border ${aura.borderColor} ${aura.glowClass} rounded-sm p-2 sm:p-3 flex flex-col items-center justify-between shadow-arcade relative overflow-hidden`}
                         >
                           {/* Partículas douradas pulsantes exclusivas de Lenda */}
                           {aura.isLegendary && (
@@ -349,7 +349,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
                       ) : (
                         /* Card Front */
                         <div
-                          className={`w-full h-full bg-arcade-cream text-arcade-dark border-3 sm:border-4 ${rConf.glowClass} flex flex-col justify-between p-1.5 sm:p-2 rounded-sm shadow-arcade animate-in fade-in zoom-in-75 duration-300`}
+                          className={`w-full h-full bg-gradient-to-b from-[#fff8df] via-[#e8d9ae] to-[#bca36c] text-slate-950 border-[3px] ${rConf.glowClass} flex flex-col justify-between p-1.5 sm:p-2 rounded-sm shadow-arcade animate-in fade-in zoom-in-75 duration-300`}
                           style={{ borderColor: rConf.borderColor }}
                         >
                           {/* Header */}
@@ -415,7 +415,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
             </div>
 
             {/* FOOTER FIXO: BOTÕES DE DESVIRAR, COLAR NO ÁLBUM OU RECICLAR REPETIDAS */}
-            <div className="w-full pt-3 mt-2 border-t-2 border-arcade-yellow/40 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 shrink-0 bg-arcade-dark">
+            <div className="w-full pt-3 mt-2 border-t border-white/10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 shrink-0 bg-[#091426]">
               {stage === "revealing" && revealedIndices.size < cards.length && (
                 <button
                   type="button"
