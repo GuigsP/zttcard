@@ -116,3 +116,210 @@
     font-family: var(--font-body);
   }
 }
+
+
+/* Pack opening: atmosfera de estádio e revelação premium */
+.pack-opening-scene {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(24, 55, 88, .48), transparent 52%),
+    linear-gradient(180deg, #020611 0%, #071326 48%, #020611 100%);
+}
+.pack-opening-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 18%, rgba(0,0,0,.68) 100%),
+    repeating-linear-gradient(90deg, transparent 0 9.8%, rgba(255,255,255,.012) 10%);
+}
+.pack-opening-scene--impact::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgba(255,211,92,.34), transparent 58%);
+  animation: pack-impact-flash .9s ease-out both;
+}
+.pack-halo {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(255,209,91,.34), transparent 42%, rgba(255,255,255,.14), transparent 72%);
+  filter: blur(22px);
+  animation: gold-spin-ray 9s linear infinite;
+}
+.pack-foil {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid rgba(255,245,196,.85);
+  border-radius: 24px;
+  background:
+    linear-gradient(115deg, transparent 20%, rgba(255,255,255,.5) 38%, transparent 54%),
+    radial-gradient(ellipse at 50% 25%, rgba(255,246,190,.95), transparent 35%),
+    linear-gradient(145deg, #ffe9a0 0%, #c58b24 38%, #68400e 100%);
+  box-shadow: 0 0 28px rgba(255,190,54,.35), 0 28px 90px rgba(0,0,0,.7), inset 0 0 0 5px rgba(255,255,255,.12);
+  transform: perspective(900px) rotateY(-9deg) rotateZ(-2deg);
+  animation: pack-float 3.2s ease-in-out infinite;
+}
+.pack-foil::before, .pack-foil::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.pack-foil::before {
+  inset: 10px;
+  border: 1px solid rgba(83,48,9,.55);
+  border-radius: 17px;
+}
+.pack-foil::after {
+  top: -30%;
+  left: -65%;
+  width: 45%;
+  height: 160%;
+  transform: rotate(24deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.48), transparent);
+  animation: foil-sheen 3.4s ease-in-out infinite;
+}
+.pack-emblem { filter: drop-shadow(0 8px 12px rgba(0,0,0,.45)); }
+.pack-title { color: #241707; text-shadow: 0 2px 0 rgba(255,255,255,.28); }
+.pack-edition {
+  color: rgba(43,27,7,.78);
+  font: 800 9px/1.2 Inter, sans-serif;
+  letter-spacing: .32em;
+}
+.pack-tear-sequence {
+  position: relative;
+  width: 100%;
+  min-height: 430px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255,190,55,.2), transparent 42%),
+    linear-gradient(180deg, rgba(2,8,19,.15), rgba(2,8,19,.82));
+}
+.pack-tear-sequence::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .45;
+  background: repeating-linear-gradient(0deg, transparent 0 34px, rgba(255,255,255,.035) 35px 36px);
+  transform: perspective(300px) rotateX(54deg) scale(1.6) translateY(18%);
+  transform-origin: bottom;
+}
+.stadium-beam {
+  position: absolute;
+  top: -20%;
+  width: 42%;
+  height: 130%;
+  opacity: 0;
+  filter: blur(24px);
+  background: linear-gradient(180deg, rgba(255,248,210,.75), transparent 78%);
+  transform-origin: top;
+  animation: stadium-beam-sweep 1.6s ease-out .15s both;
+}
+.stadium-beam--left { left: 2%; transform: rotate(28deg); }
+.stadium-beam--right { right: 2%; transform: rotate(-28deg); animation-delay: .35s; }
+.pack-burst {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(255,224,150,.65);
+  border-radius: 50%;
+  color: #fff1bd;
+  font-size: 54px;
+  background: radial-gradient(circle, rgba(255,224,150,.32), rgba(255,185,50,.08) 52%, transparent 70%);
+  box-shadow: 0 0 75px rgba(255,193,65,.32), inset 0 0 30px rgba(255,255,255,.18);
+  animation: pack-burst-in 1.35s cubic-bezier(.16,.84,.25,1) both;
+}
+.pack-burst::before, .pack-burst::after {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffe8a5, transparent);
+  animation: burst-ray 1.2s ease-out both;
+}
+.pack-burst::after { transform: rotate(60deg); }
+.pack-burst span { filter: drop-shadow(0 0 22px rgba(255,214,112,.9)); }
+.pack-tear-copy { position: relative; z-index: 2; animation: reveal-copy .75s .5s both; }
+.pack-tear-progress {
+  width: min(280px, 70%);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(255,255,255,.13);
+}
+.pack-tear-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, #a66a13, #fff0b2, #e4a52e);
+  box-shadow: 0 0 16px #ffd36b;
+  animation: progress-fill 1.75s cubic-bezier(.2,.7,.2,1) both;
+}
+.legend-walkout {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(183,126,25,.2), transparent 38%),
+    linear-gradient(180deg, rgba(2,5,12,.99), rgba(4,10,22,.99));
+  animation: walkout-backdrop .55s ease-out both;
+}
+.walkout-light-rays {
+  background: conic-gradient(from 0deg, transparent, rgba(255,219,120,.28), transparent 18%, rgba(255,255,255,.12), transparent 42%, rgba(255,190,65,.22), transparent 66%);
+  filter: blur(16px);
+  animation: gold-spin-ray 14s linear infinite;
+}
+.walkout-stadium-lights {
+  height: 30%;
+  background: radial-gradient(ellipse at 15% 0%, rgba(255,255,230,.8), transparent 18%), radial-gradient(ellipse at 85% 0%, rgba(255,255,230,.8), transparent 18%);
+  filter: blur(16px);
+  opacity: .6;
+}
+.walkout-particles {
+  background-image: radial-gradient(circle, rgba(255,226,154,.9) 1px, transparent 2px), radial-gradient(circle, rgba(255,255,255,.7) 1px, transparent 2px);
+  background-position: 0 0, 35px 55px;
+  background-size: 90px 110px, 130px 150px;
+  mask-image: linear-gradient(transparent, black 25%, black 75%, transparent);
+  animation: particle-drift 8s linear infinite;
+  opacity: .48;
+}
+.walkout-content { animation: walkout-entrance .9s cubic-bezier(.16,1,.3,1) both; }
+.walkout-kicker { animation: walkout-kicker .7s .2s both; }
+.walkout-player-name {
+  text-shadow: 0 0 12px rgba(255,214,112,.65), 0 0 42px rgba(255,183,50,.38);
+  animation: player-name-reveal .8s .35s both;
+}
+.walkout-card {
+  transform-origin: 50% 80%;
+  box-shadow: 0 0 45px rgba(255,205,92,.75), 0 30px 100px rgba(0,0,0,.78);
+  animation: walkout-card-rise 1s .15s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes pack-float { 0%,100% { transform: perspective(900px) rotateY(-9deg) rotateZ(-2deg) translateY(0); } 50% { transform: perspective(900px) rotateY(7deg) rotateZ(1deg) translateY(-12px); } }
+@keyframes foil-sheen { 0%,25% { left: -70%; } 65%,100% { left: 130%; } }
+@keyframes pack-impact-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stadium-beam-sweep { 0% { opacity: 0; transform: translateY(-8%) scaleY(.2) rotate(28deg); } 35% { opacity: .6; } 100% { opacity: .15; transform: translateY(8%) scaleY(1) rotate(28deg); } }
+@keyframes pack-burst-in { 0% { opacity: 0; transform: scale(.2) rotate(-35deg); } 55% { opacity: 1; transform: scale(1.18) rotate(8deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes burst-ray { 0% { opacity: 0; transform: scaleX(.1) rotate(0); } 40% { opacity: .9; } 100% { opacity: 0; transform: scaleX(1.5) rotate(0); } }
+@keyframes reveal-copy { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes progress-fill { to { transform: scaleX(1); } }
+@keyframes walkout-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes walkout-entrance { from { opacity: 0; transform: translateY(42px) scale(.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes walkout-kicker { from { opacity: 0; transform: translateY(-20px) scale(.85); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes player-name-reveal { from { opacity: 0; letter-spacing: .45em; filter: blur(12px); } to { opacity: 1; letter-spacing: .12em; filter: blur(0); } }
+@keyframes walkout-card-rise { from { opacity: 0; transform: translateY(90px) scale(.72) rotateX(22deg); } to { opacity: 1; transform: translateY(0) scale(1) rotateX(0); } }
+@keyframes particle-drift { from { background-position: 0 0, 35px 55px; } to { background-position: 0 -220px, 35px -245px; } }
+@media (prefers-reduced-motion: reduce) {
+  .pack-opening-scene *, .legend-walkout *, .pack-opening-scene::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
