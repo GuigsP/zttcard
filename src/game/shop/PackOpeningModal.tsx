@@ -203,7 +203,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
       <div className="pack-opening-vignette" aria-hidden="true" />
       {/* OVERLAY CINEMATOGRÁFICO: WALKOUT DE LENDA */}
       {walkoutCard && (
-        <div className="legend-walkout fixed inset-0 z-[60] flex flex-col items-center justify-center p-4 overflow-hidden">
+        <div key={walkoutCard.id} className={`legend-walkout fixed inset-0 z-[60] flex flex-col items-center justify-center p-4 overflow-hidden ${isShaking ? "animate-screen-shake" : ""}`}>
           {/* Raios Dourados Girando ao Fundo */}
           <div className="walkout-light-rays absolute w-[600px] h-[600px] sm:w-[900px] sm:h-[900px] rounded-full pointer-events-none" />
           <div className="walkout-stadium-lights absolute inset-x-0 top-0 pointer-events-none" />
