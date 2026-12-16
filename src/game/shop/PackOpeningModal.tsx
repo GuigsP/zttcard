@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardRarity, CatalogCard } from "../economy/economyTypes";
 import { RARITY_CONFIG } from "../economy/economyTypes";
 import { RECYCLE_VALUES, removeDuplicateCard, addCoins } from "../economy/economyService";
@@ -65,6 +65,20 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   const [revealedIndices, setRevealedIndices] = useState<Set<number>>(new Set());
   const [isShaking, setIsShaking] = useState(false);
   const [walkoutCard, setWalkoutCard] = useState<CatalogCard | null>(null);
+  const [isRevealingAll, setIsRevealingAll] = useState(false);
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const schedule = (callback: () => void, delay: number) => {
+    const timer = setTimeout(callback, delay);
+    timersRef.current.push(timer);
+  };
+
+  const clearScheduled = () => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = [];
+  };
+
+  useEffect(() => clearScheduled, []);
 
   // Filtra as repetidas e calcula o retorno em Contos pelo RECYCLE_VALUES
   const duplicateCards = cards.filter((c) => !c.wasNewInAlbum);
@@ -76,13 +90,13 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   const handleTearPack = () => {
     sound.playPackTear();
     setStage("tearing");
-    setTimeout(() => {
+    schedule(() => {
       setStage("revealing");
     }, 450);
   };
 
   const handleRevealCard = (idx: number, card: CatalogCard) => {
-    if (revealedIndices.has(idx)) return;
+    if (revealedIndices.has(idx) || isRevealingAll) return;
     const next = new Set(revealedIndices);
     next.add(idx);
     setRevealedIndices(next);
@@ -92,7 +106,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
       sound.playLegendaryReveal();
       // 2. Tremor na tela
       setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 600);
+      schedule(() => setIsShaking(false), 600);
       // 3. Ativa o overlay cinematográfico do Walkout
       setWalkoutCard(card);
     } else {
@@ -100,42 +114,62 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
     }
 
     if (next.size === cards.length) {
-      setTimeout(() => {
+      schedule(() => {
         setStage("done");
       }, 500);
     }
   };
 
   const handleRevealAll = () => {
-    const all = new Set(cards.map((_, i) => i));
-    setRevealedIndices(all);
+    if (isRevealingAll || stage !== "revealing") return;
 
-    // Se houver uma lenda não revelada, ativa o som e walkout da primeira lenda encontrada
-    const hasUnrevealedLenda = cards.some(
-      (c, idx) => !revealedIndices.has(idx) && c.card.rarity === "LENDA"
-    );
+    setIsRevealingAll(true);
+    const pendingCards = cards
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ idx }) => !revealedIndices.has(idx));
 
-    if (hasUnrevealedLenda) {
-      sound.playLegendaryReveal();
-      setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 600);
-      const lendaCard = cards.find((c) => c.card.rarity === "LENDA")?.card;
-      if (lendaCard) {
-        setWalkoutCard(lendaCard);
-      }
-    } else {
-      sound.playCardReveal();
+    if (pendingCards.length === 0) {
+      setStage("done");
+      setIsRevealingAll(false);
+      return;
     }
 
-    setStage("done");
+    // Revelação em sequência: cada carta ganha seu próprio momento de destaque.
+    pendingCards.forEach(({ item, idx }, order) => {
+      schedule(() => {
+        setRevealedIndices((current) => {
+          const next = new Set(current);
+          next.add(idx);
+          return next;
+        });
+
+        if (item.card.rarity === "LENDA") {
+          sound.playLegendaryReveal();
+          setIsShaking(true);
+          schedule(() => setIsShaking(false), 600);
+          setWalkoutCard(item.card);
+        } else {
+          sound.playCardReveal();
+        }
+
+        if (order === pendingCards.length - 1) {
+          schedule(() => {
+            setStage("done");
+            setIsRevealingAll(false);
+          }, 350);
+        }
+      }, order * 280);
+    });
   };
 
   const handleFinish = () => {
+    clearScheduled();
     sound.playStickerStick();
     onClose();
   };
 
   const handleRecycleDuplicates = () => {
+    clearScheduled();
     // Vende todas as repetidas recém-tiradas e credita Contos na carteira
     duplicateCards.forEach((c) => {
       removeDuplicateCard(c.card.id);
@@ -304,7 +338,17 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
                     <div
                       key={item.card.id + idx}
                       onClick={() => handleRevealCard(idx, item.card)}
-                      className={`w-full max-w-[170px] overflow-hidden rounded-2xl cursor-pointer transition-all duration-300 transform perspective-1000 ${
+                      role="button"
+                      tabIndex={isFlipped || isRevealingAll ? -1 : 0}
+                      aria-label={isFlipped ? item.card.name : `Revelar figurinha ${idx + 1}`}
+                      aria-disabled={isFlipped || isRevealingAll}
+                      onKeyDown={(event) => {
+                        if ((event.key === "Enter" || event.key === " ") && !isFlipped) {
+                          event.preventDefault();
+                          handleRevealCard(idx, item.card);
+                        }
+                      }}
+                      className={`w-full max-w-[170px] overflow-hidden rounded-2xl cursor-pointer transition-all duration-300 transform perspective-1000 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                         isFlipped ? "rotate-0 scale-100" : "hover:-translate-y-1.5"
                       }`}
                     >
@@ -420,7 +464,8 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
                 <button
                   type="button"
                   onClick={handleRevealAll}
-                  className="w-full sm:w-auto font-arcade text-[10px] sm:text-xs px-4 py-2.5 bg-arcade-blue hover:bg-arcade-yellow hover:text-arcade-dark text-arcade-cream border-2 border-arcade-yellow active:scale-95 transition-all cursor-pointer shadow"
+                  disabled={isRevealingAll}
+                  className="w-full sm:w-auto disabled:cursor-wait disabled:opacity-60 font-arcade text-[10px] sm:text-xs px-4 py-2.5 bg-arcade-blue hover:bg-arcade-yellow hover:text-arcade-dark text-arcade-cream border-2 border-arcade-yellow active:scale-95 transition-all cursor-pointer shadow"
                 >
                   ⚡ DESVIRAR TODAS ({cards.length - revealedIndices.size})
                 </button>
