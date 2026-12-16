@@ -78,7 +78,9 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
     timersRef.current = [];
   };
 
-  useEffect(() => clearScheduled, []);
+  useEffect(() => () => {
+    timersRef.current.forEach(clearTimeout);
+  }, []);
 
   // Filtra as repetidas e calcula o retorno em Contos pelo RECYCLE_VALUES
   const duplicateCards = cards.filter((c) => !c.wasNewInAlbum);
