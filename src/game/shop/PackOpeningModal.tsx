@@ -66,6 +66,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
   const [isShaking, setIsShaking] = useState(false);
   const [walkoutCard, setWalkoutCard] = useState<CatalogCard | null>(null);
   const [isRevealingAll, setIsRevealingAll] = useState(false);
+  const activeWalkoutRef = useRef<CatalogCard | null>(null);
   const walkoutQueueRef = useRef<CatalogCard[]>([]);
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
@@ -81,6 +82,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
     timersRef.current.forEach(clearTimeout);
     timersRef.current.clear();
     walkoutQueueRef.current = [];
+    activeWalkoutRef.current = null;
   };
 
   useEffect(() => () => {
@@ -119,6 +121,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
       setIsShaking(true);
       schedule(() => setIsShaking(false), 600);
       // 3. Ativa o overlay cinematográfico do Walkout
+      activeWalkoutRef.current = card;
       setWalkoutCard(card);
     } else {
       sound.playCardReveal();
@@ -158,9 +161,10 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
           sound.playLegendaryReveal();
           setIsShaking(true);
           schedule(() => setIsShaking(false), 600);
-          if (walkoutCard) {
+          if (activeWalkoutRef.current) {
             walkoutQueueRef.current.push(item.card);
           } else {
+            activeWalkoutRef.current = item.card;
             setWalkoutCard(item.card);
           }
         } else {
@@ -265,8 +269,9 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
             <button
               type="button"
               onClick={() => {
-                const nextWalkout = walkoutQueueRef.current.shift();
-                setWalkoutCard(nextWalkout ?? null);
+                const nextWalkout = walkoutQueueRef.current.shift() ?? null;
+                activeWalkoutRef.current = nextWalkout;
+                setWalkoutCard(nextWalkout);
               }}
               className="mt-6 font-arcade text-xs sm:text-sm px-6 py-3 bg-yellow-400 text-arcade-dark border-3 border-arcade-cream shadow-[0_0_20px_rgba(250,204,21,0.7)] hover:bg-yellow-300 active:scale-95 transition-all cursor-pointer font-bold"
             >
@@ -300,8 +305,9 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
           {packName}
         </div>
         <div className="mb-4 mt-1 text-xs text-slate-400 sm:mb-6">
-          {stage === "sealed" && "Rasgue o pacotinho para revelar as figurinhas!"}
-          {stage === "revealing" && "Observe a aura do verso e clique em cada figurinha!"}
+          {stage === "sealed" && "Rasgue o pacotinho e descubra o que veio!"}
+          {stage === "tearing" && "A torcida está de pé..."}
+          {stage === "revealing" && "Cada figurinha pode esconder uma surpresa. Revele uma a uma!"}
           {stage === "done" && "Figurinhas reveladas com sucesso!"}
         </div>
 
@@ -420,7 +426,7 @@ export function PackOpeningModal({ packName, cards, onClose }: Props) {
                       ) : (
                         /* Card Front */
                         <div
-                          className={`w-full h-full bg-gradient-to-b from-[#fff8df] via-[#e8d9ae] to-[#bca36c] text-slate-950 border-[3px] ${rConf.glowClass} flex flex-col justify-between p-1.5 sm:p-2 rounded-sm shadow-arcade animate-in fade-in zoom-in-75 duration-300`}
+                          className={`w-full h-full bg-gradient-to-b from-[#fff8df] via-[#e8d9ae] to-[#bca36c] text-slate-950 border-[3px] ${rConf.glowClass} flex flex-col justify-between p-1.5 sm:p-2 rounded-sm shadow-arcade card-face-reveal`}
                           style={{ borderColor: rConf.borderColor }}
                         >
                           {/* Header */}
