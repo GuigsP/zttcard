@@ -224,6 +224,7 @@
 .stadium-beam--left { left: 2%; transform: rotate(28deg); }
 .stadium-beam--right { right: 2%; transform: rotate(-28deg); animation-delay: .35s; }
 .pack-burst {
+  position: relative;
   display: grid;
   place-items: center;
   width: 150px;
@@ -323,3 +324,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes card-face-reveal {
+  0% { opacity: 0; transform: perspective(700px) rotateY(88deg) scale(.82); filter: brightness(1.7); }
+  65% { opacity: 1; transform: perspective(700px) rotateY(-8deg) scale(1.04); }
+  100% { opacity: 1; transform: perspective(700px) rotateY(0) scale(1); filter: brightness(1); }
+}
+.card-face-reveal { animation: card-face-reveal .58s cubic-bezier(.18,.8,.25,1) both; backface-visibility: hidden; }
