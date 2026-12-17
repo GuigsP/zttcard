@@ -44,12 +44,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }, [error]);
 
   const handleClearCacheAndReload = () => {
-    try {
-      localStorage.clear();
-      sessionStorage.clear();
-    } catch {
-      // ignore
-    }
+    // Game progress is stored in localStorage. Never clear it from the
+    // recovery screen; a reload is safe and preserves the player's collection.
     window.location.href = "/";
   };
 
