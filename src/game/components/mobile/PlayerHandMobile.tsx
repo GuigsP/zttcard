@@ -20,7 +20,6 @@ export type PlayerHandProps = {
 export function PlayerHandMobile({
   pos,
   pHand,
-  phase,
   pUsedCardIds,
   pSelectedCardId,
   chosenAttr,
@@ -44,7 +43,7 @@ export function PlayerHandMobile({
         {pHand.map((c) => {
           const used = pUsedCardIds.includes(c.id);
           const isCurrent = pSelectedCardId === c.id;
-          const isSelectable = phase === "SELECT_CARD" && !used;
+          const isSelectable = false;
 
           return (
             <div
