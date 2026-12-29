@@ -396,7 +396,7 @@ export function DuelActionArea({
 
       {state.phase === "PENALTY" && (
         <PenaltyMinigame
-          role={playerRoleInPenalty}
+          role={state.chooser === "P" ? "BATEDOR" : "GOLEIRO"}
           aiChoice={() =>
             aiPenaltyChoice(
               state.difficulty,
