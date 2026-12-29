@@ -593,7 +593,11 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
   const handlePenalty = useCallback(
     (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => {
-      const playerBated = state.chooser === "P";
+      const playerBated = state.pTrapPlayed
+        ? true
+        : state.aiTrapPlayed
+          ? false
+          : state.chooser === "P";
       const winner: "P" | "AI" = playerBated
         ? result === "GOL"
           ? "P"
@@ -623,17 +627,20 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
           playerLevel: state.playerLevel,
         }),
       });
-      const trapEffect = trapConcreteEffect(
-        "PENALTI",
-        playerBated ? "P" : "AI",
-        state.chosenAttr,
-        0,
-        0,
-        0,
-        0,
-        winner,
-        { playerDir, aiDir, result },
-      );
+      const activePenaltyTrap = state.pTrapPlayed ?? state.aiTrapPlayed;
+      const trapEffect = activePenaltyTrap === "PENALTI"
+        ? trapConcreteEffect(
+            "PENALTI",
+            state.pTrapPlayed ? "P" : "AI",
+            state.chosenAttr,
+            0,
+            0,
+            0,
+            0,
+            winner,
+            { playerDir, aiDir, result },
+          )
+        : `DESEMPATE POR PÊNALTIS — ${playerBated ? "VOCÊ" : "IA"} cobrou; ${result === "GOL" ? "gol" : "defesa"}.`;
       const log: RoundLog = {
         pCardName: pCard?.name ?? "",
         aiCardName: aiCard?.name ?? "",
@@ -641,7 +648,9 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
         attr: state.chosenAttr,
         pValue: 0,
         aiValue: 0,
-        trap: { by: playerBated ? "P" : "AI", type: "PENALTI" },
+        trap: activePenaltyTrap === "PENALTI"
+          ? { by: state.pTrapPlayed ? "P" : "AI", type: "PENALTI" }
+          : null,
         trapEffect,
         winner,
         penalty: { playerDir, aiDir, result },
@@ -652,7 +661,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
         phase: "PENALTY_RESULT",
       });
     },
-    [state.pTrapPlayed, state.chosenAttr, state.chooser, pCard?.name, aiCard?.name],
+    [state.pTrapPlayed, state.aiTrapPlayed, state.chosenAttr, state.chooser, pCard?.name, aiCard?.name],
   );
 
   const advancePhase = useCallback(() => {
