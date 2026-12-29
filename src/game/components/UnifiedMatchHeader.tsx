@@ -48,6 +48,7 @@ export function UnifiedMatchHeader({
     if (phase === "PENALTY") return "⚽ DISPUTA DE PÊNALTI!";
     if (phase === "PENALTY_RESULT") return "🧤 RESULTADO DO PÊNALTI";
     if (phase === "POS_END") return "🏁 CONFRONTO ENCERRADO";
+    if (phase === "HALF_TIME") return "⏱️ INTERVALO — FIM DO 1º TEMPO";
     return "";
   })();
 
