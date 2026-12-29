@@ -328,15 +328,18 @@ export function DuelActionArea({
         <CaraOuCoroa onDone={(winner) => dispatch({ type: "PAR_DONE", winner })} />
       )}
 
-      {state.phase === "SELECT_CARD" && (
-        <div className="bg-slate-900/90 text-arcade-cream border border-arcade-yellow/50 rounded-lg px-3 py-1.5 shadow-lg backdrop-blur-md text-center animate-in fade-in flex items-center justify-center gap-2">
-          <span className="text-xs animate-bounce">⚽</span>
-          <span className="font-arcade text-[9px] sm:text-[10px] text-arcade-yellow font-bold uppercase tracking-wider">
-            Sua vez: Selecione a carta
-          </span>
-          <span className="font-arcade text-[7.5px] sm:text-[8px] text-arcade-cream/70 bg-black/40 px-1.5 py-0.5 rounded border border-arcade-yellow/20">
-            {state.chooser === "P" ? "Você escolhe lance" : "IA escolhe lance"}
-          </span>
+      {state.phase === "HALF_TIME" && (
+        <div className="w-full text-center bg-arcade-dark/90 border-2 border-arcade-yellow rounded-xl px-4 py-5 shadow-2xl">
+          <div className="text-3xl mb-2">⏱️</div>
+          <div className="font-arcade text-sm text-arcade-yellow mb-2">INTERVALO</div>
+          <div className="font-body text-xs text-arcade-cream/90 mb-3">
+            Fim do primeiro tempo. Foram disputados 5 dos 11 confrontos.
+            Prepare-se para os 6 confrontos finais.
+          </div>
+          <div className="font-arcade text-[9px] text-arcade-cream/70 mb-2">
+            SUAS TRAPS DISPONÍVEIS: {state.pTraps.length}
+          </div>
+          <ContinueButton phase="HALF_TIME" onClick={onContinue} label="COMEÇAR 2º TEMPO ▶" />
         </div>
       )}
 
