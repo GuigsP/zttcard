@@ -342,7 +342,6 @@ function GameBoardInner({ difficulty, decks, onEnd, onExit }: Omit<BoardProps, "
             aiGoals={state.goals.ai}
             position={pos}
             posScore={state.posScore}
-            roundIdx={state.roundIdx}
             phase={state.phase}
             chooser={state.chooser}
             difficulty={state.difficulty}
