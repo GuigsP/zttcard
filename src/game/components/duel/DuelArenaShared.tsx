@@ -256,10 +256,10 @@ export function PosEndPanel({
     pScore > aiScore ? "P" : aiScore > pScore ? "AI" : "DRAW";
   const text =
     winner === "P"
-      ? "GOL SEU!"
+      ? "PONTO SEU!"
       : winner === "AI"
-        ? "GOL DA IA!"
-        : "POSIÇÃO EMPATADA!";
+        ? "PONTO DA IA!"
+        : "CONFRONTO SEM PONTO";
   const color =
     winner === "P"
       ? "text-arcade-green"
@@ -268,7 +268,7 @@ export function PosEndPanel({
         : "text-arcade-yellow";
   return (
     <div className="text-center bg-arcade-dark/80 border-2 border-arcade-yellow rounded-md px-4 py-3 w-full">
-      <div className="font-arcade text-[10px] text-arcade-yellow mb-1">FIM DA POSIÇÃO</div>
+      <div className="font-arcade text-[10px] text-arcade-yellow mb-1">FIM DO CONFRONTO</div>
       <div className="font-display text-3xl text-arcade-cream">
         {pScore} × {aiScore}
       </div>
