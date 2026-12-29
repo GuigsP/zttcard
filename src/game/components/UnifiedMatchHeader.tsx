@@ -8,7 +8,6 @@ type Props = {
   aiGoals: number;
   position: Position;
   posScore: { p: number; ai: number };
-  roundIdx: number;
   phase: Phase;
   chooser: "P" | "AI";
   difficulty: Difficulty;
@@ -21,7 +20,6 @@ export function UnifiedMatchHeader({
   aiGoals,
   position,
   posScore,
-  roundIdx,
   phase,
   chooser,
   difficulty,
