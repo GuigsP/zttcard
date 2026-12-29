@@ -456,6 +456,15 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
         : null;
     const res = resolveDuel(pCard, aiCard, state.chosenAttr, activeTrap);
 
+    // Empate de atributo: o ponto é decidido no minigame de pênaltis.
+    // O lado que escolheu o atributo assume a cobrança; o outro defende.
+    if (res.winner === "DRAW") {
+      dispatch({ type: "TOAST", toast: { text: "EMPATE NO ATRIBUTO! PÊNALTI!", color: "blue" } });
+      sound.playWhistle();
+      dispatch({ type: "SET_PHASE", phase: "PENALTY" });
+      return;
+    }
+
     let toastText = "";
     let color: "green" | "yellow" | "red" | "blue" = "green";
     if (activeTrap?.trap === "AMARELO") {
@@ -592,7 +601,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
   const handlePenalty = useCallback(
     (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => {
-      const playerBated = !!state.pTrapPlayed;
+      const playerBated = state.chooser === "P";
       const winner: "P" | "AI" = playerBated
         ? result === "GOL"
           ? "P"
