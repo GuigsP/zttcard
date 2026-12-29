@@ -37,6 +37,7 @@ export type Phase =
   | "PENALTY"
   | "PENALTY_RESULT"
   | "POS_END"
+  | "HALF_TIME"
   | "GAME_END";
 
 export type PendingResolve = { log: RoundLog; playerDir?: number | null } | null;
@@ -130,6 +131,7 @@ export type Action =
   | { type: "ADVANCE_ROUND" }
   | { type: "END_POS" }
   | { type: "NEXT_POS" }
+  | { type: "START_SECOND_HALF" }
   | { type: "TOAST"; toast: GameState["toast"] }
   | { type: "SET_AI_SPEECH"; speech: string | null };
 
@@ -263,6 +265,7 @@ function gameReducer(state: GameState, action: Action): GameState {
     case "NEXT_POS": {
       const posIdx = state.posIdx + 1;
       if (posIdx >= 11) return { ...state, phase: "GAME_END" };
+      if (posIdx === 5) return { ...state, posIdx, phase: "HALF_TIME" };
       return {
         ...state,
         posIdx,
@@ -282,6 +285,8 @@ function gameReducer(state: GameState, action: Action): GameState {
         phase: "POS_INTRO",
       };
     }
+    case "START_SECOND_HALF":
+      return { ...state, phase: "POS_INTRO" };
     case "TOAST":
       return { ...state, toast: action.toast };
     case "SET_AI_SPEECH":
@@ -663,11 +668,13 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       return;
     }
     if (state.phase === "POS_END") {
-      if (state.posScore.p > state.posScore.ai) {
-        sound.playGoal();
-      }
+      if (state.posScore.p > state.posScore.ai) sound.playGoal();
       dispatch({ type: "END_POS" });
       dispatch({ type: "NEXT_POS" });
+      return;
+    }
+    if (state.phase === "HALF_TIME") {
+      dispatch({ type: "START_SECOND_HALF" });
       return;
     }
   }, [state.phase, state.pTrapPlayed, state.aiTrapPlayed, state.posScore]);
