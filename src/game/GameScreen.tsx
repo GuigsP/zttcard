@@ -82,23 +82,11 @@ export function GameScreen() {
     writeJSON(LS_KEYS.tutorialDone, true);
   }, []);
 
-  const loadDecksFor = useCallback(async (slug: string) => {
+  const loadDecksFor = useCallback(async (slug: string): Promise<boolean> => {
     setLoadingDecks(true);
-    try {
-      const d = await fetchDecks(slug);
-      setDecks(d);
-    } catch {
-      setDecks(null);
-    } finally {
-      setLoadingDecks(false);
-    }
-  }, []);
-
-  const start = async (d: Difficulty, packSlug: string) => {
     setLineupError(null);
-    setLoadingDecks(true);
     try {
-      const availableDecks = await fetchDecks(packSlug);
+      const availableDecks = await fetchDecks(slug);
       const catalogById = new Map(getMasterCatalog().map((card) => [card.id, card]));
       const ownedCards: Card[] = getInventoryItems().flatMap((item) => {
         const card = catalogById.get(item.cardId);
@@ -117,23 +105,30 @@ export function GameScreen() {
       });
       const playerLineup = buildAutoLineup(ownedCards);
       const aiLineup = availableDecks ? buildAutoLineup(availableDecks.AI) : null;
-
       if (!playerLineup || !aiLineup) {
+        setDecks(null);
         setLineupError("Seu álbum ainda não tem uma carta para cada posição. Conquiste as 11 posições para montar o time e jogar.");
-        return;
+        return false;
       }
-
-      setDifficulty(d);
-      setCupPack(packSlug);
-      writeJSON(LS_KEYS.difficulty, d);
-      writeJSON(LS_KEYS.selectedCupPack, packSlug);
       setDecks({ P: playerLineup, AI: aiLineup });
-      setScreen("playing");
+      return true;
     } catch {
+      setDecks(null);
       setLineupError("Não foi possível montar os elencos agora. Tente novamente.");
+      return false;
     } finally {
       setLoadingDecks(false);
     }
+  }, []);
+
+  const start = async (d: Difficulty, packSlug: string) => {
+    const ready = await loadDecksFor(packSlug);
+    if (!ready) return;
+    setDifficulty(d);
+    setCupPack(packSlug);
+    writeJSON(LS_KEYS.difficulty, d);
+    writeJSON(LS_KEYS.selectedCupPack, packSlug);
+    setScreen("playing");
   };
 
   const onGameEnd = (result: LastResult) => {
@@ -226,9 +221,9 @@ export function GameScreen() {
         <EndScreen
           result={lastResult}
           cupPackSlug={cupPack}
-          onReplay={() => {
-            void loadDecksFor(cupPack).then(() => setScreen("playing"));
-            setScreen("playing");
+          onReplay={async () => {
+            const ready = await loadDecksFor(cupPack);
+            if (ready) setScreen("playing");
           }}
           onChangeDifficulty={() => setScreen("start")}
         />
