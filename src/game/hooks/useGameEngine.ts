@@ -54,6 +54,8 @@ export type GameState = {
   goals: { p: number; ai: number };
   pTraps: Trap[];
   aiTraps: Trap[];
+  pTrapsUsed: number;
+  aiTrapsUsed: number;
   pTrapPlayed: Trap | null;
   aiTrapPlayed: Trap | null;
   chooser: "P" | "AI";
@@ -89,6 +91,8 @@ function initState({ difficulty, decks }: InitArgs): GameState {
     goals: { p: 0, ai: 0 },
     pTraps: ["AMARELO", "IMPEDIMENTO", "PENALTI"],
     aiTraps: ["AMARELO", "IMPEDIMENTO", "PENALTI"],
+    pTrapsUsed: 0,
+    aiTrapsUsed: 0,
     pTrapPlayed: null,
     aiTrapPlayed: null,
     chooser: "P",
@@ -169,17 +173,21 @@ function gameReducer(state: GameState, action: Action): GameState {
         phase: "PICK_ATTR",
       };
     case "PLAY_TRAP_P":
+      if (state.pTrapsUsed >= 2 || !state.pTraps.includes(action.trap)) return state;
       return {
         ...state,
         pTrapPlayed: action.trap,
+        pTrapsUsed: state.pTrapsUsed + 1,
         pTraps: removeOne(state.pTraps, action.trap),
         trapAnnounceFor: "P",
         phase: "TRAP_ANNOUNCE",
       };
     case "PLAY_TRAP_AI":
+      if (state.aiTrapsUsed >= 2 || !state.aiTraps.includes(action.trap)) return state;
       return {
         ...state,
         aiTrapPlayed: action.trap,
+        aiTrapsUsed: state.aiTrapsUsed + 1,
         aiTraps: removeOne(state.aiTraps, action.trap),
         trapAnnounceFor: "AI",
         phase: "TRAP_ANNOUNCE",
@@ -394,7 +402,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
     if (state.phase !== "ANNOUNCE_ATTR") return;
     if (state.pTrapPlayed || state.aiTrapPlayed) return;
     if (!state.chosenAttr || !pCard || !aiCard) return;
-    if (state.aiTraps.length === 0) return;
+    if (state.aiTraps.length === 0 || state.aiTrapsUsed >= 2) return;
     const key = `${state.posIdx}-${state.roundIdx}-${state.chosenAttr}`;
     if (aiReactRef.current === key) return;
     aiReactRef.current = key;
@@ -538,7 +546,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       if (state.roundIdx === 0) {
         statsBatch.push({
           statKey: "round0_tier_choice",
-          attribute: `tier_${pCard.tier}`,
+          attribute: `tier_${pCard.tier ?? 0}`,
         });
       }
       void recordTacticalStatBatch(statsBatch);
