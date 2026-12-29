@@ -38,8 +38,11 @@ export function DuelArenaMobile({
     state.phase === "POS_END"
   );
 
-  const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" =
-    state.chooser === "P" ? "BATEDOR" : "GOLEIRO";
+  const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" = state.pTrapPlayed
+    ? "BATEDOR"
+    : state.aiTrapPlayed
+      ? "GOLEIRO"
+      : state.chooser === "P" ? "BATEDOR" : "GOLEIRO";
   const aiRoleInPenalty: "BATEDOR" | "GOLEIRO" =
     playerRoleInPenalty === "BATEDOR" ? "GOLEIRO" : "BATEDOR";
 
