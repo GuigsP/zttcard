@@ -29,7 +29,6 @@ import { sound } from "../audio";
 export type Phase =
   | "POS_INTRO"
   | "PAR_OU_IMPAR"
-  | "SELECT_CARD"
   | "TRAP_ANNOUNCE"
   | "PICK_ATTR"
   | "ANNOUNCE_ATTR"
@@ -124,7 +123,6 @@ function removeOne<T>(list: T[], item: T): T[] {
 export type Action =
   | { type: "START_POS" }
   | { type: "PAR_DONE"; winner: "P" | "AI" }
-  | { type: "SELECT_CARDS"; pId: string; aiId: string }
   | { type: "PLAY_TRAP_P"; trap: Trap }
   | { type: "PLAY_TRAP_AI"; trap: Trap }
   | { type: "TRAP_ANNOUNCED" }
@@ -165,13 +163,6 @@ function gameReducer(state: GameState, action: Action): GameState {
     }
     case "PAR_DONE":
       return { ...state, chooser: action.winner, phase: "PICK_ATTR" };
-    case "SELECT_CARDS":
-      return {
-        ...state,
-        pSelectedCardId: action.pId,
-        aiSelectedCardId: action.aiId,
-        phase: "PICK_ATTR",
-      };
     case "PLAY_TRAP_P":
       if (state.pTrapsUsed >= 2 || !state.pTraps.includes(action.trap)) return state;
       return {
@@ -231,25 +222,11 @@ function gameReducer(state: GameState, action: Action): GameState {
       const aiUsed = state.aiSelectedCardId
         ? [...state.aiUsedCardIds, state.aiSelectedCardId]
         : state.aiUsedCardIds;
-      if (nextRound >= 1) {
-        return {
-          ...state,
-          pUsedCardIds: pUsed,
-          aiUsedCardIds: aiUsed,
-          phase: "POS_END",
-        };
-      }
       return {
         ...state,
-        roundIdx: nextRound,
-        chosenAttr: null,
-        pTrapPlayed: null,
-        aiTrapPlayed: null,
-        pSelectedCardId: null,
-        aiSelectedCardId: null,
         pUsedCardIds: pUsed,
         aiUsedCardIds: aiUsed,
-        phase: "SELECT_CARD",
+        phase: "POS_END",
       };
     }
     case "END_POS": {
