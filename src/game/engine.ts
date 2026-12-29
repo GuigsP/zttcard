@@ -55,11 +55,13 @@ export function resolveDuel(
   pVal: number;
   aiVal: number;
 } {
-  if (trap?.trap === "IMPEDIMENTO") {
-    return { winner: "VOID", pVal: 0, aiVal: 0 };
-  }
   let pVal = playerCard.attrs[attr] ?? 0;
   let aiVal = aiCard.attrs[attr] ?? 0;
+  if (trap?.trap === "IMPEDIMENTO") {
+    // O impedimento anula o ataque adversário; a defesa que provocou a infração
+    // recebe o ponto do confronto, mantendo os 11 pontos obrigatórios da partida.
+    return { winner: trap.bySide, pVal, aiVal };
+  }
   if (trap?.trap === "AMARELO") {
     if (trap.bySide === "P") aiVal -= 15;
     else pVal -= 15;
