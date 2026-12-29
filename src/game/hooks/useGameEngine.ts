@@ -336,9 +336,7 @@ export function trapConcreteEffect(
     return `CARTÃO AMARELO (${who}) — ${target} perdeu 15 em ${ATTR_LABELS[attr]} (${preTarget} → ${postTarget}).`;
   }
   if (trap === "IMPEDIMENTO") {
-    if (winner === "VOID")
-      return `IMPEDIMENTO (${who}) — rodada anulada, ninguém pontuou.`;
-    return `IMPEDIMENTO (${who}) — sem efeito nesta posição.`;
+    return `IMPEDIMENTO (${who}) — ataque adversário anulado; ponto para ${who}.`;
   }
   if (trap === "PENALTI" && penalty) {
     return `PÊNALTI (${who}) — Você ${penalty.playerDir}, IA ${penalty.aiDir} → ${penalty.result}.`;
