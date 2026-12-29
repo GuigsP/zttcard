@@ -11,7 +11,6 @@ import type { PlayerHandProps } from "../mobile/PlayerHandMobile";
 export function PlayerHandDesktop({
   pos,
   pHand,
-  phase,
   pUsedCardIds,
   pSelectedCardId,
   chosenAttr,
@@ -35,7 +34,7 @@ export function PlayerHandDesktop({
         {pHand.map((c) => {
           const used = pUsedCardIds.includes(c.id);
           const isCurrent = pSelectedCardId === c.id;
-          const isSelectable = phase === "SELECT_CARD" && !used;
+          const isSelectable = false;
 
           return (
             <div
