@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchDecks, listAllCards, listPacks } from "./cardsRepo";
+import { buildAutoLineup } from "./lineup";
+import { getInventoryItems } from "./economy/economyService";
+import { getMasterCatalog } from "./economy/cardCatalog";
 import type { Card, Difficulty, LastResult } from "./types";
 import { Scoreboard } from "./components/Scoreboard";
 import { EventToast } from "./components/EventToast";
@@ -40,6 +43,7 @@ export function GameScreen() {
   const [decks, setDecks] = useState<{ P: Card[]; AI: Card[] } | null>(null);
   const [cupPack, setCupPack] = useState<string>("copa-90");
   const [loadingDecks, setLoadingDecks] = useState(false);
+  const [lineupError, setLineupError] = useState<string | null>(null);
 
   // Redirecionamento de novos visitantes para /auth (se não logado e nem visitante)
   useEffect(() => {
@@ -90,13 +94,46 @@ export function GameScreen() {
     }
   }, []);
 
-  const start = (d: Difficulty, packSlug: string) => {
-    setDifficulty(d);
-    setCupPack(packSlug);
-    writeJSON(LS_KEYS.difficulty, d);
-    writeJSON(LS_KEYS.selectedCupPack, packSlug);
-    void loadDecksFor(packSlug).then(() => setScreen("playing"));
-    setScreen("playing");
+  const start = async (d: Difficulty, packSlug: string) => {
+    setLineupError(null);
+    setLoadingDecks(true);
+    try {
+      const availableDecks = await fetchDecks(packSlug);
+      const catalogById = new Map(getMasterCatalog().map((card) => [card.id, card]));
+      const ownedCards: Card[] = getInventoryItems().flatMap((item) => {
+        const card = catalogById.get(item.cardId);
+        if (!card) return [];
+        return [{
+          id: card.id,
+          name: card.name,
+          position: card.position,
+          ovr: card.ovr,
+          attrs: card.attrs,
+          quote: card.quote,
+          cardNumber: card.cardNumber,
+          imageUrl: card.imageUrl,
+          clubBadgeUrl: card.clubBadgeUrl,
+        }];
+      });
+      const playerLineup = buildAutoLineup(ownedCards);
+      const aiLineup = availableDecks ? buildAutoLineup(availableDecks.AI) : null;
+
+      if (!playerLineup || !aiLineup) {
+        setLineupError("Seu álbum ainda não tem uma carta para cada posição. Conquiste as 11 posições para montar o time e jogar.");
+        return;
+      }
+
+      setDifficulty(d);
+      setCupPack(packSlug);
+      writeJSON(LS_KEYS.difficulty, d);
+      writeJSON(LS_KEYS.selectedCupPack, packSlug);
+      setDecks({ P: playerLineup, AI: aiLineup });
+      setScreen("playing");
+    } catch {
+      setLineupError("Não foi possível montar os elencos agora. Tente novamente.");
+    } finally {
+      setLoadingDecks(false);
+    }
   };
 
   const onGameEnd = (result: LastResult) => {
@@ -145,6 +182,11 @@ export function GameScreen() {
           lastResult={lastResult}
           initialPack={cupPack}
         />
+        {lineupError && (
+          <div role="alert" className="fixed bottom-24 left-4 right-4 z-50 mx-auto max-w-xl rounded-xl border border-amber-400/60 bg-slate-950/95 px-4 py-3 text-center text-sm font-semibold text-amber-200 shadow-xl">
+            {lineupError}
+          </div>
+        )}
       )}
 
       {screen === "album" && (
