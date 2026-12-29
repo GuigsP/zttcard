@@ -17,7 +17,6 @@ import {
 } from "../engine";
 import {
   loadTacticalMemory,
-  pickCardAIAdaptive,
   pickAttrAIAdaptive,
   aiReactTrapAdaptive,
   getAITaunt,
@@ -41,9 +40,6 @@ export type Phase =
   | "GAME_END";
 
 export type PendingResolve = { log: RoundLog; playerDir?: number | null } | null;
-
-const TRAP_POOL: Trap[] = ["AMARELO", "IMPEDIMENTO", "PENALTI"];
-const TRAP_CAP = 5;
 
 export type Reward = { p: Trap | null; ai: Trap | null };
 
@@ -118,10 +114,6 @@ function removeOne<T>(list: T[], item: T): T[] {
   const i = list.indexOf(item);
   if (i < 0) return list;
   return [...list.slice(0, i), ...list.slice(i + 1)];
-}
-
-function randomTrap(): Trap {
-  return TRAP_POOL[Math.floor(Math.random() * TRAP_POOL.length)];
 }
 
 export type Action =
@@ -581,23 +573,10 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
     }
   }, [state.phase, state.goals, state.difficulty, state.positionResults, onEnd]);
 
-  const selectCard = useCallback(
-    (_c: Card) => {
-      // As 11 cartas titulares já estão fixadas antes do início da partida.
-      // Esta callback permanece por compatibilidade com a bandeja visual antiga.
-      return;
-    },
-    [
-      state.phase,
-      state.pUsedCardIds,
-      state.aiUsedCardIds,
-      state.playerLevel,
-      state.roundIdx,
-      state.posScore,
-      aiHand,
-      pHand,
-    ],
-  );
+  const selectCard = useCallback((_card: Card) => {
+    // A escalação titular é fixa durante a partida. Mantido por compatibilidade
+    // com o componente PlayerHand legado, que agora não oferece seleção.
+  }, []);
 
   const handlePenalty = useCallback(
     (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => {
