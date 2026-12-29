@@ -37,9 +37,10 @@ export function DuelArenaDesktop({
     state.phase === "POS_END"
   );
 
-  const aiRoleInPenalty: "BATEDOR" | "GOLEIRO" = state.pTrapPlayed ? "GOLEIRO" : "BATEDOR";
   const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" =
-    aiRoleInPenalty === "GOLEIRO" ? "BATEDOR" : "GOLEIRO";
+    state.chooser === "P" ? "BATEDOR" : "GOLEIRO";
+  const aiRoleInPenalty: "BATEDOR" | "GOLEIRO" =
+    playerRoleInPenalty === "BATEDOR" ? "GOLEIRO" : "BATEDOR";
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 py-2">
