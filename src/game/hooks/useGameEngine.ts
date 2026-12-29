@@ -144,28 +144,29 @@ export type Action =
 function gameReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "START_POS": {
+      const pCard = state.pDeck.find((card) => card.position === POSITIONS[state.posIdx]);
+      const aiCard = state.aiDeck.find((card) => card.position === POSITIONS[state.posIdx]);
       return {
         ...state,
         posScore: { p: 0, ai: 0 },
         roundIdx: 0,
-        chooser: "P",
         pTrapPlayed: null,
         aiTrapPlayed: null,
         chosenAttr: null,
         lastRoundLoser: null,
-        pSelectedCardId: null,
-        aiSelectedCardId: null,
+        pSelectedCardId: pCard?.id ?? null,
+        aiSelectedCardId: aiCard?.id ?? null,
         pUsedCardIds: [],
         aiUsedCardIds: [],
         currentRounds: [],
         trapAnnounceFor: null,
         pendingResolve: null,
         lastReward: { p: null, ai: null },
-        phase: "PAR_OU_IMPAR",
+        phase: state.posIdx === 0 ? "PAR_OU_IMPAR" : "PICK_ATTR",
       };
     }
     case "PAR_DONE":
-      return { ...state, chooser: action.winner, phase: "SELECT_CARD" };
+      return { ...state, chooser: action.winner, phase: "PICK_ATTR" };
     case "SELECT_CARDS":
       return {
         ...state,
@@ -203,8 +204,7 @@ function gameReducer(state: GameState, action: Action): GameState {
       const posScore = { ...state.posScore };
       if (p.log.winner === "P") posScore.p += 1;
       else if (p.log.winner === "AI") posScore.ai += 1;
-      const chooser: "P" | "AI" =
-        p.log.winner === "P" ? "AI" : p.log.winner === "AI" ? "P" : state.chooser;
+      const chooser: "P" | "AI" = state.chooser === "P" ? "AI" : "P";
       const lastRoundLoser: "P" | "AI" | null =
         p.log.winner === "P"
           ? "AI"
@@ -229,25 +229,11 @@ function gameReducer(state: GameState, action: Action): GameState {
       const aiUsed = state.aiSelectedCardId
         ? [...state.aiUsedCardIds, state.aiSelectedCardId]
         : state.aiUsedCardIds;
-      if (nextRound >= 3) {
-        const reward: Reward = { p: null, ai: null };
-        let pTraps = state.pTraps;
-        let aiTraps = state.aiTraps;
-        if (state.posScore.p === 2 && state.posScore.ai === 0 && pTraps.length < TRAP_CAP) {
-          reward.p = randomTrap();
-          pTraps = [...pTraps, reward.p];
-        }
-        if (state.posScore.ai === 2 && state.posScore.p === 0 && aiTraps.length < TRAP_CAP) {
-          reward.ai = randomTrap();
-          aiTraps = [...aiTraps, reward.ai];
-        }
+      if (nextRound >= 1) {
         return {
           ...state,
           pUsedCardIds: pUsed,
           aiUsedCardIds: aiUsed,
-          pTraps,
-          aiTraps,
-          lastReward: reward,
           phase: "POS_END",
         };
       }
@@ -267,11 +253,7 @@ function gameReducer(state: GameState, action: Action): GameState {
     case "END_POS": {
       const goals = { ...state.goals };
       const winner: "P" | "AI" | "DRAW" =
-        state.posScore.p > state.posScore.ai
-          ? "P"
-          : state.posScore.ai > state.posScore.p
-            ? "AI"
-            : "DRAW";
+        state.posScore.p > 0 ? "P" : state.posScore.ai > 0 ? "AI" : "DRAW";
       if (winner === "P") goals.p += 1;
       else if (winner === "AI") goals.ai += 1;
       const positionResults: PositionResult[] = [
@@ -371,12 +353,8 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   const pHand = useMemo(() => handFor(state.pDeck, pos), [state.pDeck, pos]);
   const aiHand = useMemo(() => handFor(state.aiDeck, pos), [state.aiDeck, pos]);
 
-  const pCard = state.pSelectedCardId
-    ? pHand.find((c) => c.id === state.pSelectedCardId)
-    : undefined;
-  const aiCard = state.aiSelectedCardId
-    ? aiHand.find((c) => c.id === state.aiSelectedCardId)
-    : undefined;
+  const pCard = pHand.find((c) => c.id === state.pSelectedCardId) ?? pHand[0];
+  const aiCard = aiHand.find((c) => c.id === state.aiSelectedCardId) ?? aiHand[0];
 
   const endedRef = useRef(false);
   const aiReactRef = useRef<string | null>(null);
@@ -405,8 +383,9 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   useEffect(() => {
     if (state.phase === "PICK_ATTR" && state.chooser === "AI" && aiCard) {
       const t = setTimeout(() => {
-        const remainingP = pHand.filter((c) => !state.pUsedCardIds.includes(c.id));
-        const attr = pickAttrAIAdaptive(aiCard, remainingP, pos, state.playerLevel, state.difficulty);
+        // A IA decide usando somente a própria carta e a posição. A escolha do jogador
+        // não é passada ao algoritmo, preservando a decisão simultânea/às cegas.
+        const attr = pickAttrAIAdaptive(aiCard, null, pos, state.playerLevel, state.difficulty);
         dispatch({ type: "PICK_ATTR", attr });
       }, 700);
       return () => clearTimeout(t);
@@ -594,27 +573,10 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   }, [state.phase, state.goals, state.difficulty, state.positionResults, onEnd]);
 
   const selectCard = useCallback(
-    (c: Card) => {
-      if (state.phase !== "SELECT_CARD") return;
-      if (state.pUsedCardIds.includes(c.id)) return;
-      sound.playCardFlip();
-      const aiPick = pickCardAIAdaptive(
-        aiHand,
-        state.aiUsedCardIds,
-        state.playerLevel,
-        state.roundIdx,
-        state.posScore,
-        pHand,
-      );
-      dispatch({ type: "SELECT_CARDS", pId: c.id, aiId: aiPick.id });
-      dispatch({
-        type: "SET_AI_SPEECH",
-        speech: getAITaunt({
-          event: "PLAYER_CARD",
-          cardName: c.name,
-          playerLevel: state.playerLevel,
-        }),
-      });
+    (_c: Card) => {
+      // As 11 cartas titulares já estão fixadas antes do início da partida.
+      // Esta callback permanece por compatibilidade com a bandeja visual antiga.
+      return;
     },
     [
       state.phase,
