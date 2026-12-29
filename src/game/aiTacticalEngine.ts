@@ -214,11 +214,8 @@ export function pickAttrAIAdaptive(
   playerLevel: number,
   difficulty: Difficulty
 ): AttrKey {
-  const entries = Object.entries(aiCard.attrs) as [AttrKey, number][];
-  if (entries.length === 0) {
-    const valid = attrsForPosition(pos);
-    return valid[0];
-  }
+  const valid = attrsForPosition(pos);
+  const entries = valid.map((attr) => [attr, aiCard.attrs[attr] ?? 0] as [AttrKey, number]);
 
   // Nível baixo (1 a 5) ou dificuldade EASY: escolha mais solta
   if (playerLevel <= 5 || difficulty === "EASY") {
