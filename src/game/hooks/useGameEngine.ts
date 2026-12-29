@@ -215,7 +215,6 @@ function gameReducer(state: GameState, action: Action): GameState {
       };
     }
     case "ADVANCE_ROUND": {
-      const nextRound = state.roundIdx + 1;
       const pUsed = state.pSelectedCardId
         ? [...state.pUsedCardIds, state.pSelectedCardId]
         : state.pUsedCardIds;
