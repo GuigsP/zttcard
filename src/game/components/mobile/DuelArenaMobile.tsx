@@ -22,7 +22,6 @@ export function DuelArenaMobile({
   onPenaltyDone,
   onOpenTrapsTutorial,
 }: DuelArenaProps) {
-  const activeTrap: Trap | null = state.pTrapPlayed ?? state.aiTrapPlayed ?? null;
   const activeTraps = [
     ...(state.pTrapPlayed ? [{ trap: state.pTrapPlayed, by: "P" as const }] : []),
     ...(state.aiTrapPlayed ? [{ trap: state.aiTrapPlayed, by: "AI" as const }] : []),
@@ -130,7 +129,7 @@ export function DuelArenaMobile({
           dispatch={dispatch}
           onContinue={onContinue}
           onPenaltyDone={onPenaltyDone}
-          activeTrap={activeTrap}
+          activeTraps={activeTraps}
           playablePlayerTraps={playablePlayerTraps}
           canPlayerReactTrap={canPlayerReactTrap}
           playerRoleInPenalty={playerRoleInPenalty}
