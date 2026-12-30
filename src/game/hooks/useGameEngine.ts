@@ -428,7 +428,6 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       pCard,
       aiCard,
       state.goals,
-      state.playerLevel,
       state.difficulty,
     );
     if (decision && canPlayTrap(decision, pos)) {
