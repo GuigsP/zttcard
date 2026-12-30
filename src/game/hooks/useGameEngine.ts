@@ -25,6 +25,7 @@ import {
 import { getPlayerLevel, recordMatchResult } from "../playerLevel";
 import { buildDeck } from "../data";
 import { sound } from "../audio";
+import { DUEL_CONFRONTATION_COUNT, getMatchWinner } from "../duelRules";
 
 export type Phase =
   | "POS_INTRO"
@@ -229,11 +230,34 @@ function gameReducer(state: GameState, action: Action): GameState {
       };
     }
     case "END_POS": {
-      const goals = { ...state.goals };
-      const winner: "P" | "AI" | "DRAW" =
-        state.posScore.p > 0 ? "P" : state.posScore.ai > 0 ? "AI" : "DRAW";
-      if (winner === "P") goals.p += 1;
-      else if (winner === "AI") goals.ai += 1;
+      // A fixed-position confrontation must produce exactly one completed log
+      // and exactly one point. Never silently advance a broken/duplicated round.
+      const pointsAwarded = state.posScore.p + state.posScore.ai;
+      const completedLog = state.currentRounds[0];
+      const validWinner =
+        completedLog?.winner === "P" ? state.posScore.p === 1 && state.posScore.ai === 0 :
+        completedLog?.winner === "AI" ? state.posScore.ai === 1 && state.posScore.p === 0 :
+        false;
+      if (
+        state.currentRounds.length !== 1 ||
+        pointsAwarded !== 1 ||
+        !validWinner ||
+        state.positionResults.length !== state.posIdx
+      ) {
+        return {
+          ...state,
+          toast: {
+            text: "ERRO NO CONFRONTO: PONTUAÇÃO INVÁLIDA",
+            color: "red",
+          },
+        };
+      }
+
+      const goals = {
+        p: state.goals.p + state.posScore.p,
+        ai: state.goals.ai + state.posScore.ai,
+      };
+      const winner: "P" | "AI" = state.posScore.p === 1 ? "P" : "AI";
       const positionResults: PositionResult[] = [
         ...state.positionResults,
         {
@@ -247,8 +271,25 @@ function gameReducer(state: GameState, action: Action): GameState {
       return { ...state, goals, positionResults };
     }
     case "NEXT_POS": {
+      // END_POS must have committed this position before the match can move on.
+      if (state.positionResults.length !== state.posIdx + 1) return state;
       const posIdx = state.posIdx + 1;
-      if (posIdx >= 11) return { ...state, phase: "GAME_END" };
+      if (posIdx >= DUEL_CONFRONTATION_COUNT) {
+        const matchWinner = getMatchWinner(state.goals);
+        if (
+          state.positionResults.length !== DUEL_CONFRONTATION_COUNT ||
+          matchWinner === null
+        ) {
+          return {
+            ...state,
+            toast: {
+              text: "ERRO NO ENCERRAMENTO: REVISE O PLACAR",
+              color: "red",
+            },
+          };
+        }
+        return { ...state, phase: "GAME_END" };
+      }
       if (posIdx === 5) return { ...state, posIdx, phase: "HALF_TIME" };
       return {
         ...state,
