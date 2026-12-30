@@ -418,7 +418,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
     if (state.aiTrapPlayed) return;
     if (!state.chosenAttr || !pCard || !aiCard) return;
     if (state.aiTraps.length === 0 || state.aiTrapsUsed >= 2) return;
-    const key = `${state.posIdx}-${state.roundIdx}-${state.chosenAttr}`;
+    const key = `${state.posIdx}-${state.roundIdx}-${state.chosenAttr}-${state.pTrapPlayed ?? "none"}`;
     if (aiReactRef.current === key) return;
     aiReactRef.current = key;
     const decision = aiReactTrapAdaptive(
@@ -609,11 +609,15 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
   const handlePenalty = useCallback(
     (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => {
-      const penaltyTrapSide = state.pTrapPlayed === "PENALTI"
-        ? "P"
-        : state.aiTrapPlayed === "PENALTI"
-          ? "AI"
-          : null;
+      const bothSidesForcedPenalty =
+        state.pTrapPlayed === "PENALTI" && state.aiTrapPlayed === "PENALTI";
+      const penaltyTrapSide = bothSidesForcedPenalty
+        ? null
+        : state.pTrapPlayed === "PENALTI"
+          ? "P"
+          : state.aiTrapPlayed === "PENALTI"
+            ? "AI"
+            : null;
       const playerBated = penaltyTrapSide
         ? penaltyTrapSide === "P"
         : state.chooser === "P";
