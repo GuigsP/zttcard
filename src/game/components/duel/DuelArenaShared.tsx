@@ -88,8 +88,7 @@ export function TrapSlot({
 export function AnnounceAttrPanel({
   attr,
   chooser,
-  activeTrap,
-  activeTrapBy,
+  activeTraps,
   canReact,
   playerTraps,
   onPlayTrap,
@@ -97,8 +96,7 @@ export function AnnounceAttrPanel({
 }: {
   attr: AttrKey;
   chooser: "P" | "AI";
-  activeTrap: Trap | null;
-  activeTrapBy: "P" | "AI" | null;
+  activeTraps: { trap: Trap; by: "P" | "AI" }[];
   canReact: boolean;
   playerTraps: Trap[];
   onPlayTrap: (t: Trap) => void;
@@ -117,9 +115,9 @@ export function AnnounceAttrPanel({
         {chooser === "P" ? "VOCÊ ESCOLHEU" : "IA ESCOLHEU"}
       </div>
       <div className="font-arcade text-lg text-arcade-cream mb-2">{ATTR_LABELS[attr]}</div>
-      {activeTrap && (
+      {activeTraps.length > 0 && (
         <div className="font-arcade text-[9px] text-arcade-yellow bg-arcade-red/60 border border-arcade-yellow px-2 py-1 mb-2">
-          TRAP ATIVA ({activeTrapBy === "P" ? "SUA" : "DA IA"}): {TRAP_LABELS[activeTrap]}
+          {activeTraps.map((item) => `${item.by === "P" ? "SUA" : "DA IA"}: ${TRAP_LABELS[item.trap]}`).join(" • ")}
         </div>
       )}
       {picking ? (
@@ -303,7 +301,7 @@ export function DuelActionArea({
   dispatch,
   onContinue,
   onPenaltyDone,
-  activeTrap,
+  activeTraps,
   playablePlayerTraps,
   canPlayerReactTrap,
   playerRoleInPenalty,
@@ -316,7 +314,7 @@ export function DuelActionArea({
   dispatch: React.Dispatch<Action>;
   onContinue: () => void;
   onPenaltyDone: (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => void;
-  activeTrap: Trap | null;
+  activeTraps: { trap: Trap; by: "P" | "AI" }[];
   playablePlayerTraps: Trap[];
   canPlayerReactTrap: boolean;
   playerRoleInPenalty: "BATEDOR" | "GOLEIRO";
