@@ -28,7 +28,6 @@ export function DuelArenaDesktop({
     state.phase === "ANNOUNCE_ATTR" &&
     state.pTrapsUsed < 2 &&
     !state.pTrapPlayed &&
-    !state.aiTrapPlayed &&
     playablePlayerTraps.length > 0;
 
   const aiFaceDown = !(
