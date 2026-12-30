@@ -427,8 +427,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       state.chosenAttr,
       pCard,
       aiCard,
-      state.posScore,
-      state.roundIdx,
+      state.goals,
       state.playerLevel,
       state.difficulty,
     );
