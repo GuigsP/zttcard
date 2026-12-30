@@ -274,7 +274,6 @@ export function aiReactTrapAdaptive(
   pCard: Card,
   aiCard: Card,
   matchScore: { p: number; ai: number },
-  playerLevel: number,
   difficulty: Difficulty
 ): Trap | null {
   if (!hand.length) return null;
@@ -291,7 +290,7 @@ export function aiReactTrapAdaptive(
   if (deficit <= 0) return null;
 
   // Fácil: uso raro e pouco eficiente, sem traps de efeito decisivo.
-  if (difficulty === "EASY" || playerLevel <= 5) {
+  if (difficulty === "EASY") {
     if (has("AMARELO") && deficit >= 10 && Math.random() < 0.25) {
       return "AMARELO";
     }
@@ -299,7 +298,7 @@ export function aiReactTrapAdaptive(
   }
 
   // Normal: prioriza o amarelo quando ele realmente vira o resultado.
-  if (difficulty === "NORMAL" || playerLevel <= 15) {
+  if (difficulty === "NORMAL") {
     if (has("AMARELO") && deficit <= 15) return "AMARELO";
     if (canImp && has("IMPEDIMENTO") && deficit >= 6 && aiBehind) {
       return "IMPEDIMENTO";
