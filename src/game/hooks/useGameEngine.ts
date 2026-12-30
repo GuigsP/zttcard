@@ -17,7 +17,6 @@ import {
 } from "../engine";
 import {
   loadTacticalMemory,
-  pickCardAIAdaptive,
   pickAttrAIAdaptive,
   aiReactTrapAdaptive,
   getAITaunt,
@@ -26,11 +25,11 @@ import {
 import { getPlayerLevel, recordMatchResult } from "../playerLevel";
 import { buildDeck } from "../data";
 import { sound } from "../audio";
+import { DUEL_CONFRONTATION_COUNT, getMatchWinner } from "../duelRules";
 
 export type Phase =
   | "POS_INTRO"
   | "PAR_OU_IMPAR"
-  | "SELECT_CARD"
   | "TRAP_ANNOUNCE"
   | "PICK_ATTR"
   | "ANNOUNCE_ATTR"
@@ -38,12 +37,10 @@ export type Phase =
   | "PENALTY"
   | "PENALTY_RESULT"
   | "POS_END"
+  | "HALF_TIME"
   | "GAME_END";
 
 export type PendingResolve = { log: RoundLog; playerDir?: number | null } | null;
-
-const TRAP_POOL: Trap[] = ["AMARELO", "IMPEDIMENTO", "PENALTI"];
-const TRAP_CAP = 5;
 
 export type Reward = { p: Trap | null; ai: Trap | null };
 
@@ -57,6 +54,8 @@ export type GameState = {
   goals: { p: number; ai: number };
   pTraps: Trap[];
   aiTraps: Trap[];
+  pTrapsUsed: number;
+  aiTrapsUsed: number;
   pTrapPlayed: Trap | null;
   aiTrapPlayed: Trap | null;
   chooser: "P" | "AI";
@@ -92,6 +91,8 @@ function initState({ difficulty, decks }: InitArgs): GameState {
     goals: { p: 0, ai: 0 },
     pTraps: ["AMARELO", "IMPEDIMENTO", "PENALTI"],
     aiTraps: ["AMARELO", "IMPEDIMENTO", "PENALTI"],
+    pTrapsUsed: 0,
+    aiTrapsUsed: 0,
     pTrapPlayed: null,
     aiTrapPlayed: null,
     chooser: "P",
@@ -120,14 +121,9 @@ function removeOne<T>(list: T[], item: T): T[] {
   return [...list.slice(0, i), ...list.slice(i + 1)];
 }
 
-function randomTrap(): Trap {
-  return TRAP_POOL[Math.floor(Math.random() * TRAP_POOL.length)];
-}
-
 export type Action =
   | { type: "START_POS" }
   | { type: "PAR_DONE"; winner: "P" | "AI" }
-  | { type: "SELECT_CARDS"; pId: string; aiId: string }
   | { type: "PLAY_TRAP_P"; trap: Trap }
   | { type: "PLAY_TRAP_AI"; trap: Trap }
   | { type: "TRAP_ANNOUNCED" }
@@ -138,53 +134,52 @@ export type Action =
   | { type: "ADVANCE_ROUND" }
   | { type: "END_POS" }
   | { type: "NEXT_POS" }
+  | { type: "START_SECOND_HALF" }
   | { type: "TOAST"; toast: GameState["toast"] }
   | { type: "SET_AI_SPEECH"; speech: string | null };
 
 function gameReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "START_POS": {
+      const pCard = state.pDeck.find((card) => card.position === POSITIONS[state.posIdx]);
+      const aiCard = state.aiDeck.find((card) => card.position === POSITIONS[state.posIdx]);
       return {
         ...state,
         posScore: { p: 0, ai: 0 },
         roundIdx: 0,
-        chooser: "P",
         pTrapPlayed: null,
         aiTrapPlayed: null,
         chosenAttr: null,
         lastRoundLoser: null,
-        pSelectedCardId: null,
-        aiSelectedCardId: null,
+        pSelectedCardId: pCard?.id ?? null,
+        aiSelectedCardId: aiCard?.id ?? null,
         pUsedCardIds: [],
         aiUsedCardIds: [],
         currentRounds: [],
         trapAnnounceFor: null,
         pendingResolve: null,
         lastReward: { p: null, ai: null },
-        phase: "PAR_OU_IMPAR",
+        phase: state.posIdx === 0 ? "PAR_OU_IMPAR" : "PICK_ATTR",
       };
     }
     case "PAR_DONE":
-      return { ...state, chooser: action.winner, phase: "SELECT_CARD" };
-    case "SELECT_CARDS":
-      return {
-        ...state,
-        pSelectedCardId: action.pId,
-        aiSelectedCardId: action.aiId,
-        phase: "PICK_ATTR",
-      };
+      return { ...state, chooser: action.winner, phase: "PICK_ATTR" };
     case "PLAY_TRAP_P":
+      if (state.pTrapsUsed >= 2 || state.pTrapPlayed || !state.pTraps.includes(action.trap)) return state;
       return {
         ...state,
         pTrapPlayed: action.trap,
+        pTrapsUsed: state.pTrapsUsed + 1,
         pTraps: removeOne(state.pTraps, action.trap),
         trapAnnounceFor: "P",
         phase: "TRAP_ANNOUNCE",
       };
     case "PLAY_TRAP_AI":
+      if (state.aiTrapsUsed >= 2 || state.aiTrapPlayed || !state.aiTraps.includes(action.trap)) return state;
       return {
         ...state,
         aiTrapPlayed: action.trap,
+        aiTrapsUsed: state.aiTrapsUsed + 1,
         aiTraps: removeOne(state.aiTraps, action.trap),
         trapAnnounceFor: "AI",
         phase: "TRAP_ANNOUNCE",
@@ -203,8 +198,7 @@ function gameReducer(state: GameState, action: Action): GameState {
       const posScore = { ...state.posScore };
       if (p.log.winner === "P") posScore.p += 1;
       else if (p.log.winner === "AI") posScore.ai += 1;
-      const chooser: "P" | "AI" =
-        p.log.winner === "P" ? "AI" : p.log.winner === "AI" ? "P" : state.chooser;
+      const chooser: "P" | "AI" = state.chooser === "P" ? "AI" : "P";
       const lastRoundLoser: "P" | "AI" | null =
         p.log.winner === "P"
           ? "AI"
@@ -222,58 +216,48 @@ function gameReducer(state: GameState, action: Action): GameState {
       };
     }
     case "ADVANCE_ROUND": {
-      const nextRound = state.roundIdx + 1;
       const pUsed = state.pSelectedCardId
         ? [...state.pUsedCardIds, state.pSelectedCardId]
         : state.pUsedCardIds;
       const aiUsed = state.aiSelectedCardId
         ? [...state.aiUsedCardIds, state.aiSelectedCardId]
         : state.aiUsedCardIds;
-      if (nextRound >= 3) {
-        const reward: Reward = { p: null, ai: null };
-        let pTraps = state.pTraps;
-        let aiTraps = state.aiTraps;
-        if (state.posScore.p === 2 && state.posScore.ai === 0 && pTraps.length < TRAP_CAP) {
-          reward.p = randomTrap();
-          pTraps = [...pTraps, reward.p];
-        }
-        if (state.posScore.ai === 2 && state.posScore.p === 0 && aiTraps.length < TRAP_CAP) {
-          reward.ai = randomTrap();
-          aiTraps = [...aiTraps, reward.ai];
-        }
-        return {
-          ...state,
-          pUsedCardIds: pUsed,
-          aiUsedCardIds: aiUsed,
-          pTraps,
-          aiTraps,
-          lastReward: reward,
-          phase: "POS_END",
-        };
-      }
       return {
         ...state,
-        roundIdx: nextRound,
-        chosenAttr: null,
-        pTrapPlayed: null,
-        aiTrapPlayed: null,
-        pSelectedCardId: null,
-        aiSelectedCardId: null,
         pUsedCardIds: pUsed,
         aiUsedCardIds: aiUsed,
-        phase: "SELECT_CARD",
+        phase: "POS_END",
       };
     }
     case "END_POS": {
-      const goals = { ...state.goals };
-      const winner: "P" | "AI" | "DRAW" =
-        state.posScore.p > state.posScore.ai
-          ? "P"
-          : state.posScore.ai > state.posScore.p
-            ? "AI"
-            : "DRAW";
-      if (winner === "P") goals.p += 1;
-      else if (winner === "AI") goals.ai += 1;
+      // A fixed-position confrontation must produce exactly one completed log
+      // and exactly one point. Never silently advance a broken/duplicated round.
+      const pointsAwarded = state.posScore.p + state.posScore.ai;
+      const completedLog = state.currentRounds[0];
+      const validWinner =
+        completedLog?.winner === "P" ? state.posScore.p === 1 && state.posScore.ai === 0 :
+        completedLog?.winner === "AI" ? state.posScore.ai === 1 && state.posScore.p === 0 :
+        false;
+      if (
+        state.currentRounds.length !== 1 ||
+        pointsAwarded !== 1 ||
+        !validWinner ||
+        state.positionResults.length !== state.posIdx
+      ) {
+        return {
+          ...state,
+          toast: {
+            text: "ERRO NO CONFRONTO: PONTUAÇÃO INVÁLIDA",
+            color: "red",
+          },
+        };
+      }
+
+      const goals = {
+        p: state.goals.p + state.posScore.p,
+        ai: state.goals.ai + state.posScore.ai,
+      };
+      const winner: "P" | "AI" = state.posScore.p === 1 ? "P" : "AI";
       const positionResults: PositionResult[] = [
         ...state.positionResults,
         {
@@ -287,8 +271,26 @@ function gameReducer(state: GameState, action: Action): GameState {
       return { ...state, goals, positionResults };
     }
     case "NEXT_POS": {
+      // END_POS must have committed this position before the match can move on.
+      if (state.positionResults.length !== state.posIdx + 1) return state;
       const posIdx = state.posIdx + 1;
-      if (posIdx >= 11) return { ...state, phase: "GAME_END" };
+      if (posIdx >= DUEL_CONFRONTATION_COUNT) {
+        const matchWinner = getMatchWinner(state.goals);
+        if (
+          state.positionResults.length !== DUEL_CONFRONTATION_COUNT ||
+          matchWinner === null
+        ) {
+          return {
+            ...state,
+            toast: {
+              text: "ERRO NO ENCERRAMENTO: REVISE O PLACAR",
+              color: "red",
+            },
+          };
+        }
+        return { ...state, phase: "GAME_END" };
+      }
+      if (posIdx === 5) return { ...state, posIdx, phase: "HALF_TIME" };
       return {
         ...state,
         posIdx,
@@ -308,6 +310,8 @@ function gameReducer(state: GameState, action: Action): GameState {
         phase: "POS_INTRO",
       };
     }
+    case "START_SECOND_HALF":
+      return { ...state, phase: "POS_INTRO" };
     case "TOAST":
       return { ...state, toast: action.toast };
     case "SET_AI_SPEECH":
@@ -349,9 +353,7 @@ export function trapConcreteEffect(
     return `CARTÃO AMARELO (${who}) — ${target} perdeu 15 em ${ATTR_LABELS[attr]} (${preTarget} → ${postTarget}).`;
   }
   if (trap === "IMPEDIMENTO") {
-    if (winner === "VOID")
-      return `IMPEDIMENTO (${who}) — rodada anulada, ninguém pontuou.`;
-    return `IMPEDIMENTO (${who}) — sem efeito nesta posição.`;
+    return `IMPEDIMENTO (${who}) — ataque adversário anulado; ponto para ${who}.`;
   }
   if (trap === "PENALTI" && penalty) {
     return `PÊNALTI (${who}) — Você ${penalty.playerDir}, IA ${penalty.aiDir} → ${penalty.result}.`;
@@ -371,12 +373,8 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   const pHand = useMemo(() => handFor(state.pDeck, pos), [state.pDeck, pos]);
   const aiHand = useMemo(() => handFor(state.aiDeck, pos), [state.aiDeck, pos]);
 
-  const pCard = state.pSelectedCardId
-    ? pHand.find((c) => c.id === state.pSelectedCardId)
-    : undefined;
-  const aiCard = state.aiSelectedCardId
-    ? aiHand.find((c) => c.id === state.aiSelectedCardId)
-    : undefined;
+  const pCard = pHand.find((c) => c.id === state.pSelectedCardId) ?? pHand[0];
+  const aiCard = aiHand.find((c) => c.id === state.aiSelectedCardId) ?? aiHand[0];
 
   const endedRef = useRef(false);
   const aiReactRef = useRef<string | null>(null);
@@ -405,8 +403,9 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   useEffect(() => {
     if (state.phase === "PICK_ATTR" && state.chooser === "AI" && aiCard) {
       const t = setTimeout(() => {
-        const remainingP = pHand.filter((c) => !state.pUsedCardIds.includes(c.id));
-        const attr = pickAttrAIAdaptive(aiCard, remainingP, pos, state.playerLevel, state.difficulty);
+        // A IA decide usando somente a própria carta e a posição. A escolha do jogador
+        // não é passada ao algoritmo, preservando a decisão simultânea/às cegas.
+        const attr = pickAttrAIAdaptive(aiCard, null, pos, state.playerLevel, state.difficulty);
         dispatch({ type: "PICK_ATTR", attr });
       }, 700);
       return () => clearTimeout(t);
@@ -416,10 +415,10 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   // AI reactive trap (adaptativo por nível do jogador)
   useEffect(() => {
     if (state.phase !== "ANNOUNCE_ATTR") return;
-    if (state.pTrapPlayed || state.aiTrapPlayed) return;
+    if (state.aiTrapPlayed) return;
     if (!state.chosenAttr || !pCard || !aiCard) return;
-    if (state.aiTraps.length === 0) return;
-    const key = `${state.posIdx}-${state.roundIdx}-${state.chosenAttr}`;
+    if (state.aiTraps.length === 0 || state.aiTrapsUsed >= 2) return;
+    const key = `${state.posIdx}-${state.roundIdx}-${state.chosenAttr}-${state.pTrapPlayed ?? "none"}`;
     if (aiReactRef.current === key) return;
     aiReactRef.current = key;
     const decision = aiReactTrapAdaptive(
@@ -428,9 +427,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       state.chosenAttr,
       pCard,
       aiCard,
-      state.posScore,
-      state.roundIdx,
-      state.playerLevel,
+      state.goals,
       state.difficulty,
     );
     if (decision && canPlayTrap(decision, pos)) {
@@ -470,16 +467,24 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
     if (revealComputedRef.current === key) return;
     revealComputedRef.current = key;
 
-    const activeTrap = state.pTrapPlayed
-      ? { trap: state.pTrapPlayed, bySide: "P" as const }
-      : state.aiTrapPlayed
-        ? { trap: state.aiTrapPlayed, bySide: "AI" as const }
-        : null;
-    const res = resolveDuel(pCard, aiCard, state.chosenAttr, activeTrap);
+    const activeTraps = [
+      ...(state.pTrapPlayed ? [{ trap: state.pTrapPlayed, bySide: "P" as const }] : []),
+      ...(state.aiTrapPlayed ? [{ trap: state.aiTrapPlayed, bySide: "AI" as const }] : []),
+    ];
+    const res = resolveDuel(pCard, aiCard, state.chosenAttr, activeTraps);
+
+    // Empate de atributo: o ponto é decidido no minigame de pênaltis.
+    // O lado que escolheu o atributo assume a cobrança; o outro defende.
+    if (res.winner === "DRAW") {
+      dispatch({ type: "TOAST", toast: { text: "EMPATE NO ATRIBUTO! PÊNALTI!", color: "blue" } });
+      sound.playWhistle();
+      dispatch({ type: "SET_PHASE", phase: "PENALTY" });
+      return;
+    }
 
     let toastText = "";
     let color: "green" | "yellow" | "red" | "blue" = "green";
-    if (activeTrap?.trap === "AMARELO") {
+    if (activeTraps.some((item) => item.trap === "AMARELO")) {
       toastText = "CARTÃO AMARELO!";
       color = "yellow";
       sound.playYellowCard();
@@ -503,17 +508,19 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
     const prePVal = pCard.attrs[state.chosenAttr] ?? 0;
     const preAIVal = aiCard.attrs[state.chosenAttr] ?? 0;
-    const trapEffect = activeTrap
-      ? trapConcreteEffect(
-          activeTrap.trap,
-          activeTrap.bySide,
-          res.winner === "VOID" ? null : state.chosenAttr,
-          prePVal,
-          preAIVal,
-          res.pVal,
-          res.aiVal,
-          res.winner,
-        )
+    const trapEffect = activeTraps.length
+      ? activeTraps.map((item) =>
+          trapConcreteEffect(
+            item.trap,
+            item.bySide,
+            res.winner === "VOID" ? null : state.chosenAttr,
+            prePVal,
+            preAIVal,
+            res.pVal,
+            res.aiVal,
+            res.winner,
+          ),
+        ).join(" ")
       : undefined;
 
     const log: RoundLog = {
@@ -523,7 +530,8 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       attr: res.winner === "VOID" ? null : state.chosenAttr,
       pValue: res.pVal,
       aiValue: res.aiVal,
-      trap: activeTrap ? { by: activeTrap.bySide, type: activeTrap.trap } : null,
+      trap: activeTraps[0] ? { by: activeTraps[0].bySide, type: activeTraps[0].trap } : null,
+      traps: activeTraps.map((item) => ({ by: item.bySide, type: item.trap })),
       trapEffect,
       winner: res.winner,
     };
@@ -553,7 +561,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       if (state.roundIdx === 0) {
         statsBatch.push({
           statKey: "round0_tier_choice",
-          attribute: `tier_${pCard.tier}`,
+          attribute: `tier_${pCard.tier ?? 0}`,
         });
       }
       void recordTacticalStatBatch(statsBatch);
@@ -593,44 +601,25 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
     }
   }, [state.phase, state.goals, state.difficulty, state.positionResults, onEnd]);
 
-  const selectCard = useCallback(
-    (c: Card) => {
-      if (state.phase !== "SELECT_CARD") return;
-      if (state.pUsedCardIds.includes(c.id)) return;
-      sound.playCardFlip();
-      const aiPick = pickCardAIAdaptive(
-        aiHand,
-        state.aiUsedCardIds,
-        state.playerLevel,
-        state.roundIdx,
-        state.posScore,
-        pHand,
-      );
-      dispatch({ type: "SELECT_CARDS", pId: c.id, aiId: aiPick.id });
-      dispatch({
-        type: "SET_AI_SPEECH",
-        speech: getAITaunt({
-          event: "PLAYER_CARD",
-          cardName: c.name,
-          playerLevel: state.playerLevel,
-        }),
-      });
-    },
-    [
-      state.phase,
-      state.pUsedCardIds,
-      state.aiUsedCardIds,
-      state.playerLevel,
-      state.roundIdx,
-      state.posScore,
-      aiHand,
-      pHand,
-    ],
-  );
+  const selectCard = useCallback((_card: Card) => {
+    // A escalação titular é fixa durante a partida. Mantido por compatibilidade
+    // com o componente PlayerHand legado, que agora não oferece seleção.
+  }, []);
 
   const handlePenalty = useCallback(
     (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => {
-      const playerBated = !!state.pTrapPlayed;
+      const bothSidesForcedPenalty =
+        state.pTrapPlayed === "PENALTI" && state.aiTrapPlayed === "PENALTI";
+      const penaltyTrapSide = bothSidesForcedPenalty
+        ? null
+        : state.pTrapPlayed === "PENALTI"
+          ? "P"
+          : state.aiTrapPlayed === "PENALTI"
+            ? "AI"
+            : null;
+      const playerBated = penaltyTrapSide
+        ? penaltyTrapSide === "P"
+        : state.chooser === "P";
       const winner: "P" | "AI" = playerBated
         ? result === "GOL"
           ? "P"
@@ -660,17 +649,24 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
           playerLevel: state.playerLevel,
         }),
       });
-      const trapEffect = trapConcreteEffect(
-        "PENALTI",
-        playerBated ? "P" : "AI",
-        state.chosenAttr,
-        0,
-        0,
-        0,
-        0,
-        winner,
-        { playerDir, aiDir, result },
-      );
+      const activePenaltyTrap = state.pTrapPlayed === "PENALTI"
+        ? { type: "PENALTI" as const, by: "P" as const }
+        : state.aiTrapPlayed === "PENALTI"
+          ? { type: "PENALTI" as const, by: "AI" as const }
+          : null;
+      const trapEffect = activePenaltyTrap
+        ? trapConcreteEffect(
+            activePenaltyTrap.type,
+            activePenaltyTrap.by,
+            state.chosenAttr,
+            0,
+            0,
+            0,
+            0,
+            winner,
+            { playerDir, aiDir, result },
+          )
+        : `DESEMPATE POR PÊNALTIS — ${playerBated ? "VOCÊ" : "IA"} cobrou; ${result === "GOL" ? "gol" : "defesa"}.`;
       const log: RoundLog = {
         pCardName: pCard?.name ?? "",
         aiCardName: aiCard?.name ?? "",
@@ -678,7 +674,13 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
         attr: state.chosenAttr,
         pValue: 0,
         aiValue: 0,
-        trap: { by: playerBated ? "P" : "AI", type: "PENALTI" },
+        trap: activePenaltyTrap
+          ? { by: activePenaltyTrap.by, type: "PENALTI" }
+          : null,
+        traps: [
+          ...(state.pTrapPlayed ? [{ by: "P" as const, type: state.pTrapPlayed }] : []),
+          ...(state.aiTrapPlayed ? [{ by: "AI" as const, type: state.aiTrapPlayed }] : []),
+        ],
         trapEffect,
         winner,
         penalty: { playerDir, aiDir, result },
@@ -689,7 +691,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
         phase: "PENALTY_RESULT",
       });
     },
-    [state.pTrapPlayed, state.chosenAttr, state.chooser, pCard?.name, aiCard?.name],
+    [state.pTrapPlayed, state.aiTrapPlayed, state.chosenAttr, state.chooser, pCard?.name, aiCard?.name],
   );
 
   const advancePhase = useCallback(() => {
@@ -698,8 +700,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       return;
     }
     if (state.phase === "ANNOUNCE_ATTR") {
-      const activeTrap = state.pTrapPlayed ?? state.aiTrapPlayed;
-      if (activeTrap === "PENALTI") {
+      if (state.pTrapPlayed === "PENALTI" || state.aiTrapPlayed === "PENALTI") {
         sound.playWhistle();
         dispatch({ type: "SET_PHASE", phase: "PENALTY" });
       } else {
@@ -713,11 +714,13 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       return;
     }
     if (state.phase === "POS_END") {
-      if (state.posScore.p > state.posScore.ai) {
-        sound.playGoal();
-      }
+      if (state.posScore.p > state.posScore.ai) sound.playGoal();
       dispatch({ type: "END_POS" });
       dispatch({ type: "NEXT_POS" });
+      return;
+    }
+    if (state.phase === "HALF_TIME") {
+      dispatch({ type: "START_SECOND_HALF" });
       return;
     }
   }, [state.phase, state.pTrapPlayed, state.aiTrapPlayed, state.posScore]);

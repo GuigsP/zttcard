@@ -214,11 +214,8 @@ export function pickAttrAIAdaptive(
   playerLevel: number,
   difficulty: Difficulty
 ): AttrKey {
-  const entries = Object.entries(aiCard.attrs) as [AttrKey, number][];
-  if (entries.length === 0) {
-    const valid = attrsForPosition(pos);
-    return valid[0];
-  }
+  const valid = attrsForPosition(pos);
+  const entries = valid.map((attr) => [attr, aiCard.attrs[attr] ?? 0] as [AttrKey, number]);
 
   // Nível baixo (1 a 5) ou dificuldade EASY: escolha mais solta
   if (playerLevel <= 5 || difficulty === "EASY") {
@@ -265,45 +262,62 @@ export function pickAttrAIAdaptive(
 /**
  * REAÇÃO TÁTICA DE TRAP PELA IA (AMARELO, IMPEDIMENTO, PENALTI)
  */
+/**
+ * DECISÃO DE TRAP DA IA PARA O DUELO DE 11 CONFRONTOS.
+ * A IA avalia o confronto anunciado e o placar global; não usa mais
+ * roundIdx/posScore, que pertenciam ao antigo formato de várias rodadas por posição.
+ */
 export function aiReactTrapAdaptive(
   hand: Trap[],
   pos: Position,
   chosenAttr: AttrKey,
   pCard: Card,
   aiCard: Card,
-  posScore: { p: number; ai: number },
-  roundIdx: number,
-  playerLevel: number,
+  matchScore: { p: number; ai: number },
   difficulty: Difficulty
 ): Trap | null {
   if (!hand.length) return null;
-  const has = (t: Trap) => hand.includes(t);
+
+  const has = (trap: Trap) => hand.includes(trap);
   const canImp = ["PD", "PE", "ATA"].includes(pos);
   const pVal = pCard.attrs[chosenAttr] ?? 0;
   const aiVal = aiCard.attrs[chosenAttr] ?? 0;
-  const diff = pVal - aiVal; // >0 significa que a IA está perdendo a rodada
-  const behind = posScore.ai < posScore.p;
-  const mustReact = roundIdx === 2 && behind;
+  const deficit = pVal - aiVal; // positivo: IA perderia sem trap
+  const aiBehind = matchScore.ai < matchScore.p;
+  const closeMatch = Math.abs(matchScore.ai - matchScore.p) <= 2;
 
-  // Nível 1 a 5: raramente joga trap para não ser injusto
-  if (playerLevel <= 5 || difficulty === "EASY") {
-    if (has("AMARELO") && diff >= 10 && Math.random() < 0.4) return "AMARELO";
+  // Não gasta uma trap para alterar um confronto que a IA já venceria.
+  if (deficit <= 0) return null;
+
+  // Fácil: uso raro e pouco eficiente, sem traps de efeito decisivo.
+  if (difficulty === "EASY") {
+    if (has("AMARELO") && deficit >= 10 && Math.random() < 0.25) {
+      return "AMARELO";
+    }
     return null;
   }
 
-  // Nível 6 a 15: joga se estiver com risco real de perder a posição
-  if (playerLevel <= 15 || difficulty === "NORMAL") {
-    if (has("AMARELO") && diff >= 5) return "AMARELO";
-    if (canImp && has("IMPEDIMENTO") && diff >= 8 && behind) return "IMPEDIMENTO";
-    if (has("PENALTI") && mustReact) return "PENALTI";
+  // Normal: prioriza o amarelo quando ele realmente vira o resultado.
+  if (difficulty === "NORMAL") {
+    if (has("AMARELO") && deficit <= 15) return "AMARELO";
+    if (canImp && has("IMPEDIMENTO") && deficit >= 6 && aiBehind) {
+      return "IMPEDIMENTO";
+    }
+    if (has("PENALTI") && deficit > 15 && aiBehind && closeMatch) {
+      return "PENALTI";
+    }
     return null;
   }
 
-  // Nível 16+: agressivo e preciso
-  if (canImp && has("IMPEDIMENTO") && diff >= 8) return "IMPEDIMENTO";
-  if (has("AMARELO") && diff >= 3) return "AMARELO";
-  if (has("PENALTI") && (mustReact || (behind && roundIdx >= 1 && diff >= 0))) return "PENALTI";
-  if (has("AMARELO") && behind) return "AMARELO";
+  // Difícil: escolhe a resposta mais forte para o contexto do placar.
+  if (canImp && has("IMPEDIMENTO") && aiBehind && deficit >= 4) {
+    return "IMPEDIMENTO";
+  }
+  if (has("AMARELO") && deficit <= 15) return "AMARELO";
+  if (has("PENALTI") && deficit > 15 && (aiBehind || closeMatch)) {
+    return "PENALTI";
+  }
+  if (has("AMARELO") && aiBehind && deficit > 15) return "AMARELO";
   return null;
 }
 

@@ -22,12 +22,15 @@ export function DuelArenaMobile({
   onPenaltyDone,
   onOpenTrapsTutorial,
 }: DuelArenaProps) {
-  const activeTrap: Trap | null = state.pTrapPlayed ?? state.aiTrapPlayed ?? null;
+  const activeTraps = [
+    ...(state.pTrapPlayed ? [{ trap: state.pTrapPlayed, by: "P" as const }] : []),
+    ...(state.aiTrapPlayed ? [{ trap: state.aiTrapPlayed, by: "AI" as const }] : []),
+  ];
   const playablePlayerTraps = state.pTraps.filter((t) => canPlayTrap(t, pos));
   const canPlayerReactTrap =
     state.phase === "ANNOUNCE_ATTR" &&
+    state.pTrapsUsed < 2 &&
     !state.pTrapPlayed &&
-    !state.aiTrapPlayed &&
     playablePlayerTraps.length > 0;
 
   const aiFaceDown = !(
@@ -37,9 +40,20 @@ export function DuelArenaMobile({
     state.phase === "POS_END"
   );
 
-  const aiRoleInPenalty: "BATEDOR" | "GOLEIRO" = state.pTrapPlayed ? "GOLEIRO" : "BATEDOR";
-  const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" =
-    aiRoleInPenalty === "GOLEIRO" ? "BATEDOR" : "GOLEIRO";
+  const bothSidesForcedPenalty =
+    state.pTrapPlayed === "PENALTI" && state.aiTrapPlayed === "PENALTI";
+  const penaltyTrapSide = bothSidesForcedPenalty
+    ? null
+    : state.pTrapPlayed === "PENALTI"
+      ? "P"
+      : state.aiTrapPlayed === "PENALTI"
+        ? "AI"
+        : null;
+  const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" = penaltyTrapSide
+    ? penaltyTrapSide === "P" ? "BATEDOR" : "GOLEIRO"
+    : state.chooser === "P" ? "BATEDOR" : "GOLEIRO";
+  const aiRoleInPenalty: "BATEDOR" | "GOLEIRO" =
+    playerRoleInPenalty === "BATEDOR" ? "GOLEIRO" : "BATEDOR";
 
   return (
     <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center gap-2">
@@ -115,7 +129,7 @@ export function DuelArenaMobile({
           dispatch={dispatch}
           onContinue={onContinue}
           onPenaltyDone={onPenaltyDone}
-          activeTrap={activeTrap}
+          activeTraps={activeTraps}
           playablePlayerTraps={playablePlayerTraps}
           canPlayerReactTrap={canPlayerReactTrap}
           playerRoleInPenalty={playerRoleInPenalty}

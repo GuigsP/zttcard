@@ -60,6 +60,7 @@ function toCard(row: DBCard): Card {
     attrs: attrs as Partial<Record<AttrKey, number>>,
     quote: row.quote ?? "",
     cardNumber: row.card_number,
+    tier: row.tier,
     imageUrl,
     clubBadgeUrl,
   };

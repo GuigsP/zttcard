@@ -8,7 +8,6 @@ type Props = {
   aiGoals: number;
   position: Position;
   posScore: { p: number; ai: number };
-  roundIdx: number;
   phase: Phase;
   chooser: "P" | "AI";
   difficulty: Difficulty;
@@ -21,7 +20,6 @@ export function UnifiedMatchHeader({
   aiGoals,
   position,
   posScore,
-  roundIdx,
   phase,
   chooser,
   difficulty,
@@ -40,7 +38,6 @@ export function UnifiedMatchHeader({
 
   const phaseHint = (() => {
     if (phase === "PAR_OU_IMPAR") return "🪙 CARA OU COROA — SORTEIO DO JUIZ";
-    if (phase === "SELECT_CARD") return "👇 ESCOLHA UMA CARTA DA SUA MÃO";
     if (phase === "TRAP_ANNOUNCE") return "⚡ TRAP ATIVADA!";
     if (phase === "PICK_ATTR")
       return chooser === "P" ? "🎯 SUA VEZ DE ESCOLHER O ATRIBUTO" : "🤖 IA ESCOLHENDO ATRIBUTO...";
@@ -48,7 +45,8 @@ export function UnifiedMatchHeader({
     if (phase === "REVEAL") return "🏆 RESULTADO DO DUELO";
     if (phase === "PENALTY") return "⚽ DISPUTA DE PÊNALTI!";
     if (phase === "PENALTY_RESULT") return "🧤 RESULTADO DO PÊNALTI";
-    if (phase === "POS_END") return "🏁 FIM DA POSIÇÃO";
+    if (phase === "POS_END") return "🏁 CONFRONTO ENCERRADO";
+    if (phase === "HALF_TIME") return "⏱️ INTERVALO — FIM DO 1º TEMPO";
     return "";
   })();
 
@@ -79,7 +77,7 @@ export function UnifiedMatchHeader({
         <div className="font-arcade text-[7.5px] sm:text-[9.5px] text-arcade-cream/90 truncate max-w-full leading-tight">
           <span className="text-arcade-cream/60">POS {posNumber}/11 · </span>
           <b className="text-arcade-yellow font-black">{POSITION_LABELS[position]}</b>
-          <span className="text-arcade-cream/60 hidden xs:inline"> ({roundIdx + 1}/3)</span>
+          <span className="text-arcade-cream/60 hidden xs:inline"> · {posNumber <= 5 ? "1º TEMPO" : "2º TEMPO"}</span>
         </div>
         <div className="font-arcade text-[8px] sm:text-[10px] text-arcade-yellow mt-0.5 tracking-wider truncate max-w-full leading-tight drop-shadow-sm">
           {phaseHint}

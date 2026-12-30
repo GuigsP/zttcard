@@ -54,6 +54,22 @@ export const ATTR_LABELS: Record<AttrKey, string> = {
   drible: "DRIBLE",
 };
 
+// Canonical attribute options approved for the 11-position duel format.
+// Keep this mapping as the single source of truth for cards, buttons and AI.
+export const POSITION_ATTRIBUTES: Record<Position, readonly AttrKey[]> = {
+  GOL: ["reflexo", "posicionamento", "fisico"],
+  LD: ["defesa", "passe", "velocidade"],
+  ZAD: ["defesa", "fisico", "posicionamento"],
+  ZAE: ["defesa", "fisico", "posicionamento"],
+  LE: ["defesa", "passe", "velocidade"],
+  VOL: ["defesa", "passe", "fisico"],
+  M8: ["passe", "criacao", "conducao"],
+  M10: ["criacao", "drible", "passe"],
+  PD: ["velocidade", "drible", "finalizacao"],
+  PE: ["velocidade", "drible", "finalizacao"],
+  ATA: ["finalizacao", "conducao", "fisico"],
+};
+
 export type Card = {
   id: string;
   name: string;
@@ -94,6 +110,7 @@ export type RoundLog = {
   pValue: number;
   aiValue: number;
   trap: { by: "P" | "AI"; type: Trap } | null;
+  traps?: { by: "P" | "AI"; type: Trap }[];
   trapEffect?: string;
   winner: "P" | "AI" | "DRAW" | "VOID";
   penalty?: { playerDir: number; aiDir: number; result: "GOL" | "DEFENDEU" };
@@ -114,18 +131,7 @@ export type LastResult = {
   at: number;
 };
 
-// Canonical order used both on the card and on the attribute buttons.
-// Keeping a single source of truth prevents "botões em ordem invertida à carta".
+// Returns a fresh array so callers cannot mutate the canonical mapping.
 export function attrsForPosition(pos: Position): AttrKey[] {
-  if (pos === "GOL")
-    return ["defesa", "posicionamento", "reflexo"];
-  if (pos === "VOL")
-    return ["conducao", "passe", "defesa"];
-  if (pos === "M10")
-    return ["criacao", "passe", "finalizacao"];
-  if (["LD", "ZAD", "ZAE", "LE"].includes(pos))
-    return ["defesa", "passe", "fisico"];
-  if (pos === "M8")
-    return ["criacao", "passe", "defesa"];
-  return ["finalizacao", "drible", "velocidade"];
+  return [...POSITION_ATTRIBUTES[pos]];
 }

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchDecks, listAllCards, listPacks } from "./cardsRepo";
+import { buildAutoLineup } from "./lineup";
+import { getInventoryItems } from "./economy/economyService";
+import { getMasterCatalog } from "./economy/cardCatalog";
 import type { Card, Difficulty, LastResult } from "./types";
 import { Scoreboard } from "./components/Scoreboard";
 import { EventToast } from "./components/EventToast";
@@ -40,6 +43,7 @@ export function GameScreen() {
   const [decks, setDecks] = useState<{ P: Card[]; AI: Card[] } | null>(null);
   const [cupPack, setCupPack] = useState<string>("copa-90");
   const [loadingDecks, setLoadingDecks] = useState(false);
+  const [lineupError, setLineupError] = useState<string | null>(null);
 
   // Redirecionamento de novos visitantes para /auth (se não logado e nem visitante)
   useEffect(() => {
@@ -78,24 +82,52 @@ export function GameScreen() {
     writeJSON(LS_KEYS.tutorialDone, true);
   }, []);
 
-  const loadDecksFor = useCallback(async (slug: string) => {
+  const loadDecksFor = useCallback(async (slug: string): Promise<boolean> => {
     setLoadingDecks(true);
+    setLineupError(null);
     try {
-      const d = await fetchDecks(slug);
-      setDecks(d);
+      const availableDecks = await fetchDecks(slug);
+      const catalogById = new Map(getMasterCatalog().map((card) => [card.id, card]));
+      const ownedCards: Card[] = getInventoryItems().flatMap((item) => {
+        const card = catalogById.get(item.cardId);
+        if (!card) return [];
+        return [{
+          id: card.id,
+          name: card.name,
+          position: card.position,
+          ovr: card.ovr,
+          attrs: card.attrs,
+          quote: card.quote,
+          cardNumber: card.cardNumber,
+          imageUrl: card.imageUrl,
+          clubBadgeUrl: card.clubBadgeUrl,
+        }];
+      });
+      const playerLineup = buildAutoLineup(ownedCards);
+      const aiLineup = availableDecks ? buildAutoLineup(availableDecks.AI) : null;
+      if (!playerLineup || !aiLineup) {
+        setDecks(null);
+        setLineupError("Seu álbum ainda não tem uma carta para cada posição. Conquiste as 11 posições para montar o time e jogar.");
+        return false;
+      }
+      setDecks({ P: playerLineup, AI: aiLineup });
+      return true;
     } catch {
       setDecks(null);
+      setLineupError("Não foi possível montar os elencos agora. Tente novamente.");
+      return false;
     } finally {
       setLoadingDecks(false);
     }
   }, []);
 
-  const start = (d: Difficulty, packSlug: string) => {
+  const start = async (d: Difficulty, packSlug: string) => {
+    const ready = await loadDecksFor(packSlug);
+    if (!ready) return;
     setDifficulty(d);
     setCupPack(packSlug);
     writeJSON(LS_KEYS.difficulty, d);
     writeJSON(LS_KEYS.selectedCupPack, packSlug);
-    void loadDecksFor(packSlug).then(() => setScreen("playing"));
     setScreen("playing");
   };
 
@@ -145,6 +177,11 @@ export function GameScreen() {
           lastResult={lastResult}
           initialPack={cupPack}
         />
+        {lineupError && (
+          <div role="alert" className="fixed bottom-24 left-4 right-4 z-50 mx-auto max-w-xl rounded-xl border border-amber-400/60 bg-slate-950/95 px-4 py-3 text-center text-sm font-semibold text-amber-200 shadow-xl">
+            {lineupError}
+          </div>
+        )}
       )}
 
       {screen === "album" && (
@@ -184,9 +221,9 @@ export function GameScreen() {
         <EndScreen
           result={lastResult}
           cupPackSlug={cupPack}
-          onReplay={() => {
-            void loadDecksFor(cupPack).then(() => setScreen("playing"));
-            setScreen("playing");
+          onReplay={async () => {
+            const ready = await loadDecksFor(cupPack);
+            if (ready) setScreen("playing");
           }}
           onChangeDifficulty={() => setScreen("start")}
         />
@@ -305,7 +342,6 @@ function GameBoardInner({ difficulty, decks, onEnd, onExit }: Omit<BoardProps, "
             aiGoals={state.goals.ai}
             position={pos}
             posScore={state.posScore}
-            roundIdx={state.roundIdx}
             phase={state.phase}
             chooser={state.chooser}
             difficulty={state.difficulty}
