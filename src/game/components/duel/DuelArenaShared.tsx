@@ -361,9 +361,8 @@ export function DuelActionArea({
         <AnnounceAttrPanel
           attr={state.chosenAttr}
           chooser={state.chooser}
-          activeTrap={activeTrap}
-          activeTrapBy={state.pTrapPlayed ? "P" : state.aiTrapPlayed ? "AI" : null}
-          canReact={canPlayerReactTrap}
+          activeTraps={activeTraps}
+                    canReact={canPlayerReactTrap}
           playerTraps={playablePlayerTraps}
           onPlayTrap={(t) => dispatch({ type: "PLAY_TRAP_P", trap: t })}
           onContinue={onContinue}
