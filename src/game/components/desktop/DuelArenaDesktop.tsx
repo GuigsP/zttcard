@@ -22,7 +22,6 @@ export function DuelArenaDesktop({
   onPenaltyDone,
   onOpenTrapsTutorial,
 }: DuelArenaProps) {
-  const activeTrap: Trap | null = state.pTrapPlayed ?? state.aiTrapPlayed ?? null;
   const activeTraps = [
     ...(state.pTrapPlayed ? [{ trap: state.pTrapPlayed, by: "P" as const }] : []),
     ...(state.aiTrapPlayed ? [{ trap: state.aiTrapPlayed, by: "AI" as const }] : []),
