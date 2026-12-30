@@ -49,7 +49,7 @@ export function resolveDuel(
   playerCard: Card,
   aiCard: Card,
   attr: AttrKey,
-  trap: TrapEffect | null,
+  trap: TrapEffect | TrapEffect[] | null,
 ): {
   winner: "P" | "AI" | "DRAW" | "VOID";
   pVal: number;
@@ -57,15 +57,19 @@ export function resolveDuel(
 } {
   let pVal = playerCard.attrs[attr] ?? 0;
   let aiVal = aiCard.attrs[attr] ?? 0;
-  if (trap?.trap === "IMPEDIMENTO") {
-    // O impedimento anula o ataque adversário; a defesa que provocou a infração
-    // recebe o ponto do confronto, mantendo os 11 pontos obrigatórios da partida.
-    return { winner: trap.bySide, pVal, aiVal };
-  }
-  if (trap?.trap === "AMARELO") {
-    if (trap.bySide === "P") aiVal -= 15;
-    else pVal -= 15;
-  }
+  const traps = trap ? (Array.isArray(trap) ? trap : [trap]) : [];
+  const pOffside = traps.some((item) => item.trap === "IMPEDIMENTO" && item.bySide === "P");
+  const aiOffside = traps.some((item) => item.trap === "IMPEDIMENTO" && item.bySide === "AI");
+
+  // Se os dois lados tentam anular o ataque, nenhum ganha automaticamente:
+  // o confronto segue para a disputa de pênaltis.
+  if (pOffside && aiOffside) return { winner: "DRAW", pVal, aiVal };
+  if (pOffside) return { winner: "P", pVal, aiVal };
+  if (aiOffside) return { winner: "AI", pVal, aiVal };
+
+  if (traps.some((item) => item.trap === "AMARELO" && item.bySide === "P")) aiVal -= 15;
+  if (traps.some((item) => item.trap === "AMARELO" && item.bySide === "AI")) pVal -= 15;
+
   if (pVal > aiVal) return { winner: "P", pVal, aiVal };
   if (aiVal > pVal) return { winner: "AI", pVal, aiVal };
   return { winner: "DRAW", pVal, aiVal };
