@@ -23,6 +23,10 @@ export function DuelArenaMobile({
   onOpenTrapsTutorial,
 }: DuelArenaProps) {
   const activeTrap: Trap | null = state.pTrapPlayed ?? state.aiTrapPlayed ?? null;
+  const activeTraps = [
+    ...(state.pTrapPlayed ? [{ trap: state.pTrapPlayed, by: "P" as const }] : []),
+    ...(state.aiTrapPlayed ? [{ trap: state.aiTrapPlayed, by: "AI" as const }] : []),
+  ];
   const playablePlayerTraps = state.pTraps.filter((t) => canPlayTrap(t, pos));
   const canPlayerReactTrap =
     state.phase === "ANNOUNCE_ATTR" &&
@@ -37,11 +41,18 @@ export function DuelArenaMobile({
     state.phase === "POS_END"
   );
 
-  const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" = state.pTrapPlayed
-    ? "BATEDOR"
-    : state.aiTrapPlayed
-      ? "GOLEIRO"
-      : state.chooser === "P" ? "BATEDOR" : "GOLEIRO";
+  const bothSidesForcedPenalty =
+    state.pTrapPlayed === "PENALTI" && state.aiTrapPlayed === "PENALTI";
+  const penaltyTrapSide = bothSidesForcedPenalty
+    ? null
+    : state.pTrapPlayed === "PENALTI"
+      ? "P"
+      : state.aiTrapPlayed === "PENALTI"
+        ? "AI"
+        : null;
+  const playerRoleInPenalty: "BATEDOR" | "GOLEIRO" = penaltyTrapSide
+    ? penaltyTrapSide === "P" ? "BATEDOR" : "GOLEIRO"
+    : state.chooser === "P" ? "BATEDOR" : "GOLEIRO";
   const aiRoleInPenalty: "BATEDOR" | "GOLEIRO" =
     playerRoleInPenalty === "BATEDOR" ? "GOLEIRO" : "BATEDOR";
 
