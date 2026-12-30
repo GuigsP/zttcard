@@ -110,6 +110,7 @@ export type RoundLog = {
   pValue: number;
   aiValue: number;
   trap: { by: "P" | "AI"; type: Trap } | null;
+  traps?: { by: "P" | "AI"; type: Trap }[];
   trapEffect?: string;
   winner: "P" | "AI" | "DRAW" | "VOID";
   penalty?: { playerDir: number; aiDir: number; result: "GOL" | "DEFENDEU" };
