@@ -165,7 +165,7 @@ function gameReducer(state: GameState, action: Action): GameState {
     case "PAR_DONE":
       return { ...state, chooser: action.winner, phase: "PICK_ATTR" };
     case "PLAY_TRAP_P":
-      if (state.pTrapsUsed >= 2 || !state.pTraps.includes(action.trap)) return state;
+      if (state.pTrapsUsed >= 2 || state.pTrapPlayed || !state.pTraps.includes(action.trap)) return state;
       return {
         ...state,
         pTrapPlayed: action.trap,
@@ -175,7 +175,7 @@ function gameReducer(state: GameState, action: Action): GameState {
         phase: "TRAP_ANNOUNCE",
       };
     case "PLAY_TRAP_AI":
-      if (state.aiTrapsUsed >= 2 || !state.aiTraps.includes(action.trap)) return state;
+      if (state.aiTrapsUsed >= 2 || state.aiTrapPlayed || !state.aiTraps.includes(action.trap)) return state;
       return {
         ...state,
         aiTrapPlayed: action.trap,
@@ -415,7 +415,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
   // AI reactive trap (adaptativo por nível do jogador)
   useEffect(() => {
     if (state.phase !== "ANNOUNCE_ATTR") return;
-    if (state.pTrapPlayed || state.aiTrapPlayed) return;
+    if (state.aiTrapPlayed) return;
     if (!state.chosenAttr || !pCard || !aiCard) return;
     if (state.aiTraps.length === 0 || state.aiTrapsUsed >= 2) return;
     const key = `${state.posIdx}-${state.roundIdx}-${state.chosenAttr}`;
@@ -468,12 +468,11 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
     if (revealComputedRef.current === key) return;
     revealComputedRef.current = key;
 
-    const activeTrap = state.pTrapPlayed
-      ? { trap: state.pTrapPlayed, bySide: "P" as const }
-      : state.aiTrapPlayed
-        ? { trap: state.aiTrapPlayed, bySide: "AI" as const }
-        : null;
-    const res = resolveDuel(pCard, aiCard, state.chosenAttr, activeTrap);
+    const activeTraps = [
+      ...(state.pTrapPlayed ? [{ trap: state.pTrapPlayed, bySide: "P" as const }] : []),
+      ...(state.aiTrapPlayed ? [{ trap: state.aiTrapPlayed, bySide: "AI" as const }] : []),
+    ];
+    const res = resolveDuel(pCard, aiCard, state.chosenAttr, activeTraps);
 
     // Empate de atributo: o ponto é decidido no minigame de pênaltis.
     // O lado que escolheu o atributo assume a cobrança; o outro defende.
@@ -486,7 +485,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
     let toastText = "";
     let color: "green" | "yellow" | "red" | "blue" = "green";
-    if (activeTrap?.trap === "AMARELO") {
+    if (activeTraps.some((item) => item.trap === "AMARELO")) {
       toastText = "CARTÃO AMARELO!";
       color = "yellow";
       sound.playYellowCard();
@@ -510,17 +509,19 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
     const prePVal = pCard.attrs[state.chosenAttr] ?? 0;
     const preAIVal = aiCard.attrs[state.chosenAttr] ?? 0;
-    const trapEffect = activeTrap
-      ? trapConcreteEffect(
-          activeTrap.trap,
-          activeTrap.bySide,
-          res.winner === "VOID" ? null : state.chosenAttr,
-          prePVal,
-          preAIVal,
-          res.pVal,
-          res.aiVal,
-          res.winner,
-        )
+    const trapEffect = activeTraps.length
+      ? activeTraps.map((item) =>
+          trapConcreteEffect(
+            item.trap,
+            item.bySide,
+            res.winner === "VOID" ? null : state.chosenAttr,
+            prePVal,
+            preAIVal,
+            res.pVal,
+            res.aiVal,
+            res.winner,
+          ),
+        ).join(" ")
       : undefined;
 
     const log: RoundLog = {
@@ -530,7 +531,8 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       attr: res.winner === "VOID" ? null : state.chosenAttr,
       pValue: res.pVal,
       aiValue: res.aiVal,
-      trap: activeTrap ? { by: activeTrap.bySide, type: activeTrap.trap } : null,
+      trap: activeTraps[0] ? { by: activeTraps[0].bySide, type: activeTraps[0].trap } : null,
+      traps: activeTraps.map((item) => ({ by: item.bySide, type: item.trap })),
       trapEffect,
       winner: res.winner,
     };
@@ -607,11 +609,14 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
 
   const handlePenalty = useCallback(
     (playerDir: number, aiDir: number, result: "GOL" | "DEFENDEU") => {
-      const playerBated = state.pTrapPlayed
-        ? true
-        : state.aiTrapPlayed
-          ? false
-          : state.chooser === "P";
+      const penaltyTrapSide = state.pTrapPlayed === "PENALTI"
+        ? "P"
+        : state.aiTrapPlayed === "PENALTI"
+          ? "AI"
+          : null;
+      const playerBated = penaltyTrapSide
+        ? penaltyTrapSide === "P"
+        : state.chooser === "P";
       const winner: "P" | "AI" = playerBated
         ? result === "GOL"
           ? "P"
@@ -641,11 +646,15 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
           playerLevel: state.playerLevel,
         }),
       });
-      const activePenaltyTrap = state.pTrapPlayed ?? state.aiTrapPlayed;
-      const trapEffect = activePenaltyTrap === "PENALTI"
+      const activePenaltyTrap = state.pTrapPlayed === "PENALTI"
+        ? { type: "PENALTI" as const, by: "P" as const }
+        : state.aiTrapPlayed === "PENALTI"
+          ? { type: "PENALTI" as const, by: "AI" as const }
+          : null;
+      const trapEffect = activePenaltyTrap
         ? trapConcreteEffect(
-            "PENALTI",
-            state.pTrapPlayed ? "P" : "AI",
+            activePenaltyTrap.type,
+            activePenaltyTrap.by,
             state.chosenAttr,
             0,
             0,
@@ -662,9 +671,13 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
         attr: state.chosenAttr,
         pValue: 0,
         aiValue: 0,
-        trap: activePenaltyTrap === "PENALTI"
-          ? { by: state.pTrapPlayed ? "P" : "AI", type: "PENALTI" }
+        trap: activePenaltyTrap
+          ? { by: activePenaltyTrap.by, type: "PENALTI" }
           : null,
+        traps: [
+          ...(state.pTrapPlayed ? [{ by: "P" as const, type: state.pTrapPlayed }] : []),
+          ...(state.aiTrapPlayed ? [{ by: "AI" as const, type: state.aiTrapPlayed }] : []),
+        ],
         trapEffect,
         winner,
         penalty: { playerDir, aiDir, result },
@@ -684,8 +697,7 @@ export function useGameEngine({ difficulty, decks, onEnd }: UseGameEngineProps) 
       return;
     }
     if (state.phase === "ANNOUNCE_ATTR") {
-      const activeTrap = state.pTrapPlayed ?? state.aiTrapPlayed;
-      if (activeTrap === "PENALTI") {
+      if (state.pTrapPlayed === "PENALTI" || state.aiTrapPlayed === "PENALTI") {
         sound.playWhistle();
         dispatch({ type: "SET_PHASE", phase: "PENALTY" });
       } else {
