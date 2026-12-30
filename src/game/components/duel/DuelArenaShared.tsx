@@ -376,9 +376,9 @@ export function DuelActionArea({
             {state.chooser === "P" ? "VOCÊ ESCOLHEU" : "IA ESCOLHEU"}{" "}
             {ATTR_LABELS[state.chosenAttr]}
           </div>
-          {activeTrap && (
+          {activeTraps.length > 0 && (
             <div className="font-arcade text-[8px] sm:text-[9px] text-arcade-yellow bg-arcade-red/60 border border-arcade-yellow px-1.5 py-0.5 mb-1.5 rounded">
-              TRAP ATIVA: {TRAP_LABELS[activeTrap]}
+              {activeTraps.map((item) => `${item.by === "P" ? "SUA" : "IA"}: ${TRAP_LABELS[item.trap]}`).join(" • ")}
             </div>
           )}
           <div className="font-display text-3xl sm:text-4xl text-arcade-cream leading-tight">
